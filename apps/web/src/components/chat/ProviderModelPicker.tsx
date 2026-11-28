@@ -21,7 +21,8 @@ import { Badge } from "../ui/badge";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { cn } from "~/lib/utils";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
+import { resolveModelPickerSelectedModel } from "./ModelPickerContent";
+import { MinimalModelPickerContent } from "../../mods/MinimalModelPickerContent";
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
@@ -291,7 +292,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   } as const;
 
   const picker = (
-    <ModelPickerContent
+    <MinimalModelPickerContent
       searchInputRef={searchInputRef}
       environmentId={props.environmentId}
       workspaceCwd={props.workspaceCwd ?? null}
@@ -496,7 +497,11 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             </div>
           </DockedPickerContext>
         ) : (
-          picker
+          <>
+            {picker}
+            {/* Mod: the footer (speed, permissions) stays under the list without an effort column. */}
+            {props.footer}
+          </>
         )}
         {props.selectedModels === undefined && !docked ? (
           <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} />

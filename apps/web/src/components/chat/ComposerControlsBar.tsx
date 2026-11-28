@@ -24,11 +24,8 @@ import { cn } from "~/lib/utils";
 import { resolveComposerTraitsInput } from "./composerProviderState";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import {
-  ComposerEffortColumn,
-  ComposerPickerFooter,
-  describeComposerEffort,
-} from "./ComposerModelEffort";
+import { ComposerPickerFooter, describeComposerEffort } from "./ComposerModelEffort";
+import { ComposerEffortSlider } from "../../mods/ComposerEffortSlider";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
 
@@ -219,12 +216,8 @@ export function ComposerControlsBar(props: {
         MODEL_TRIGGER_STATES,
         composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
       )}
-      triggerSuffix={effort.suffix}
       triggerDetail={effort.detail}
-      triggerShortcuts={
-        pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"
-      }
-      effortColumn={<ComposerEffortColumn traits={traitsInput} />}
+      {...(pickerOwnsModeShortcut ? { triggerShortcuts: "composer.mode" } : {})}
       footer={
         <ComposerPickerFooter
           traits={traitsInput}
@@ -265,7 +258,22 @@ export function ComposerControlsBar(props: {
     </ComposerControl>
   ) : (
     <>
-      {composerModelPicker}
+      {/* Mod: the effort label is its own trigger, opening the reasoning slider. */}
+      <div className="flex min-w-0 shrink items-center">
+        {composerModelPicker}
+        <ComposerEffortSlider
+          traits={traitsInput}
+          label={effort.suffix}
+          detail={effort.detail}
+          modelLabel={
+            selectedProviderModels.find((candidate) => candidate.slug === selectedModel)?.name ??
+            selectedModel
+          }
+          size={controlSize}
+          disabled={providerCatalogPending || isSendBusy}
+          className={cn("-ms-1", MODEL_TRIGGER_STATES)}
+        />
+      </div>
 
       <>
         {restingBlockDefs.map((def, index) => {

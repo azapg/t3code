@@ -65,7 +65,7 @@ type ColumnControl =
  * The column lists the model's reasoning levels under the header that names it. Other options,
  * such as an agent's session mode, sit below as one row each.
  */
-function columnControls(
+export function columnControls(
   selects: ReadonlyArray<SelectDescriptor>,
   toggles: ReadonlyArray<BooleanDescriptor>,
 ) {
@@ -245,7 +245,7 @@ function ColumnRow(props: {
   );
 }
 
-function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
+export function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
   const arrow = event.key === "ArrowDown" || event.key === "ArrowUp";
   if (
     !arrow &&
@@ -397,7 +397,7 @@ function OptionRowText(props: { label: string; value: string }) {
  * One select besides reasoning, such as an agent's session mode. It names the current choice and
  * opens the rest beside the column, so any number of options leaves the levels in place.
  */
-function OptionMenuRow(props: {
+export function OptionMenuRow(props: {
   descriptor: SelectDescriptor;
   traits: TraitsSelection;
   /** Holds the column's tab stop when the model has no levels. */
@@ -500,7 +500,7 @@ function OptionMenuRow(props: {
 }
 
 /** A two-state option toggles in place; a menu would add a click for nothing. */
-function OptionSwitchRow(props: {
+export function OptionSwitchRow(props: {
   descriptor: BooleanDescriptor;
   traits: TraitsSelection;
   tabStop: boolean;
