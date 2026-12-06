@@ -1,11 +1,15 @@
 # Z5 release builds
 
-GitHub Actions checks the latest published stable and nightly tags hourly, resolves each to its upstream commit, and applies the picker and branding changes. Each channel publishes only after its Linux and Windows installers build and launch. A failed build leaves the last successful release available and is retried on the next check if it is still current. GitHub can delay scheduled runs.
+GitHub Actions builds Z5 directly from `azapg/t3code` `main` (with Z5's features committed on `main` and `z5/brand.py` applied during packaging). Each release builds and smoke-tests both the Linux x64 AppImage and the Windows x64 installer (including a matching Linux CLI archive for the bundled WSL runtime) before publishing.
 
-The Windows build uses the upstream Linux CLI archive from the same release for its bundled WSL runtime and checks its GitHub SHA-256 digest. The GitHub release identifies the upstream commit and the Z5 configuration commit. Builds use GitHub-hosted runners and require no signing or Connect secrets.
+## Automatic updates
 
-The picker patch uses upstream commit `ea96d22eeb340003703902f044aab2b32c633f9e` as its merge base. If it stops applying, port the picker to the current stable and nightly tags and update the patch and merge-base reference together. The branding script fails when an expected upstream branding hook changes.
+Builds keep `GITHUB_REPOSITORY` and `T3CODE_DESKTOP_UPDATE_REPOSITORY` pointed at `azapg/t3code` so Electron Builder bakes `resources/app-update.yml` into each app and generates updater manifests (`latest-linux.yml` / `nightly-linux.yml` for Linux, `latest.yml` / `nightly.yml` + `.blockmap` for Windows). Releases use standard semver tags (`v<version>`), and nightly releases also update the `update-feed` release (`nightly.json`) so desktop installs find the newest nightly reliably.
 
-Use **Run workflow** under **Z5 upstream releases** for an immediate check. With **Publish** off, the installers are available as Actions artifacts. With **Publish** on, it skips tags already published by Z5 and publishes the rest once both builds pass. After long inactivity GitHub may pause the fork's scheduled workflow. Re-enable it from the Actions page.
+## Triggering a release
 
-The packages keep upstream's local data layout and `t3code:` link scheme for compatibility. Quit an existing desktop instance before starting Z5 with the same data. Stable and nightly share that data by default. Choose one channel per machine unless you configure separate data directories. On Linux the internal keyring name is preserved for each channel. Z5 reads the existing host ID and Connect configuration from the same data directory, allowing the existing host link to reconnect after restart. Starting with a fresh configuration creates a different host identity. The automated launch tests use temporary profiles and skip account sign-in.
+Use **Run workflow** under **Z5 releases** (`z5-release.yml`) to cut a `nightly` (default) or `stable` release immediately, or let the daily schedule publish a nightly whenever `main` has new commits. With **Publish** off, the installers are uploaded as Actions artifacts without creating a GitHub Release.
+
+## Data compatibility
+
+The packages keep upstream's local data layout and `t3code:` link scheme for compatibility. Quit an existing desktop instance before starting Z5 with the same data. On Linux the internal keyring name is preserved for each channel so existing Connect sessions reconnect after restart.

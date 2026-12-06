@@ -1,16 +1,25 @@
-name: Z5 upstream releases
+name: Z5 releases
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "15 6 * * *"
   workflow_dispatch:
     inputs:
+      channel:
+        description: Release channel
+        type: choice
+        default: nightly
+        options:
+          - nightly
+          - stable
+      version:
+        description: Optional explicit version (leave blank to auto-increment)
+        type: string
+        default: ""
       publish:
-        description: Publish both installers for each successful channel
+        description: Publish installers and updater feeds to GitHub Releases
         type: boolean
-        default: false
-  push:
-    branches: [z5-release-pipeline]
+        default: true
 
 permissions:
   contents: read
@@ -20,61 +29,129 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  discover:
+  plan:
     if: github.repository == 'azapg/t3code'
     runs-on: ubuntu-24.04
     outputs:
-      releases: ${{ steps.releases.outputs.releases }}
+      should_release: ${{ steps.plan.outputs.should_release }}
+      channel: ${{ steps.plan.outputs.channel }}
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
     steps:
-      - id: releases
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          sparse-checkout: apps/desktop/package.json
+      - id: plan
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           FORK: ${{ github.repository }}
-          PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish == true }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_CHANNEL: ${{ inputs.channel || 'nightly' }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish == true }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
-          upstream=pingdotgg/t3code
-          stable=$(gh api "repos/$upstream/releases/latest" --jq .tag_name)
-          nightly=$(gh api "repos/$upstream/releases?per_page=50" | jq -r '
-            [.[] | select(.prerelease and (.draft | not) and (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+-nightly\\.[0-9]{8}\\.[0-9]+$")))]
-            | max_by(.published_at).tag_name
-          ')
-          published='[]'
-          if [[ "$PUBLISH" == true ]]; then
-            published=$(gh api --paginate "repos/$FORK/releases?per_page=100" --slurp | jq -c '[.[][] | select(.draft | not) | .tag_name]')
+          channel="$INPUT_CHANNEL"
+          if [[ "$EVENT_NAME" == schedule ]]; then
+            channel="nightly"
           fi
-          releases='[]'
-          for channel in stable nightly; do
-            tag="$stable"
-            pattern='^v[0-9]+\.[0-9]+\.[0-9]+$'
-            if [[ "$channel" == nightly ]]; then
-              tag="$nightly"
-              pattern='^v[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+$'
+          publish=false
+          if [[ "${GITHUB_REF_NAME}" == "${{ github.event.repository.default_branch }}" && "$INPUT_PUBLISH" == true ]]; then
+            publish=true
+          fi
+
+          releases_json=$(gh api --paginate "repos/$FORK/releases?per_page=100" --slurp | jq -c '[.[][] | select(.draft | not)]')
+
+          if [[ "$EVENT_NAME" == schedule ]]; then
+            last_nightly_sha=$(jq -r '
+              [.[] | select(.prerelease and (.tag_name | test("^(?:z5-)?v[0-9]+\\.[0-9]+\\.[0-9]+-nightly\\.[0-9]{8}\\.[0-9]+$")))]
+              | max_by(.published_at).target_commitish // ""
+            ' <<< "$releases_json")
+            if [[ "$last_nightly_sha" == "$GITHUB_SHA" ]]; then
+              echo "No new commits on main since the last published nightly ($GITHUB_SHA)."
+              echo "should_release=false" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
-            [[ "$tag" =~ $pattern ]] || { echo "::error::Unexpected $channel release: $tag"; exit 1; }
-            if jq -e --arg tag "z5-$tag" 'index($tag) != null' <<< "$published" >/dev/null; then
-              continue
-            fi
-            sha=$(gh api "repos/$upstream/commits/$tag" --jq .sha)
-            [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
-            releases=$(jq -c --arg channel "$channel" --arg tag "$tag" --arg sha "$sha" \
-              '. + [{channel: $channel, tag: $tag, sha: $sha}]' <<< "$releases")
-          done
-          echo "releases=$releases" >> "$GITHUB_OUTPUT"
+          fi
+
+          pkg_version=$(node -p 'require("./apps/desktop/package.json").version')
+          version=$(node -e '
+            const releases = JSON.parse(process.argv[1]);
+            const pkgVersion = process.argv[2];
+            const channel = process.argv[3];
+            const explicit = process.argv[4].trim();
+            const runNumber = Number.parseInt(process.argv[5], 10) || 1;
+
+            const parseTriplet = (v) => v.split(".").map((n) => Number.parseInt(n, 10));
+            const cmpTriplet = (a, b) => {
+              for (let i = 0; i < 3; i++) {
+                if (a[i] !== b[i]) return a[i] - b[i];
+              }
+              return 0;
+            };
+
+            const existingTags = new Set(releases.map((r) => r.tag_name));
+            const stableVersions = releases
+              .map((r) => /^(?:z5-)?v([0-9]+\.[0-9]+\.[0-9]+)$/.exec(r.tag_name)?.[1])
+              .filter(Boolean);
+            const highestStable = [pkgVersion, ...stableVersions]
+              .map(parseTriplet)
+              .sort(cmpTriplet)
+              .at(-1);
+
+            if (explicit) {
+              const pat = channel === "nightly"
+                ? /^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+$/
+                : /^[0-9]+\.[0-9]+\.[0-9]+$/;
+              if (!pat.test(explicit)) {
+                console.error(`Invalid ${channel} version: ${explicit}`);
+                process.exit(1);
+              }
+              if (existingTags.has(`v${explicit}`)) {
+                console.error(`Release tag v${explicit} already exists.`);
+                process.exit(1);
+              }
+              console.log(explicit);
+              process.exit(0);
+            }
+
+            if (channel === "stable") {
+              let candidate = parseTriplet(pkgVersion);
+              while (existingTags.has(`v${candidate.join(".")}`) || existingTags.has(`z5-v${candidate.join(".")}`)) {
+                candidate = [candidate[0], candidate[1], candidate[2] + 1];
+              }
+              console.log(candidate.join("."));
+              process.exit(0);
+            }
+
+            const baseTriplet = [highestStable[0], highestStable[1], highestStable[2] + 1];
+            const base = baseTriplet.join(".");
+            const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+            const prefixRe = new RegExp(`^(?:z5-)?v${base.replace(/\./g, "\\.")}-nightly\\.${today}\\.([0-9]+)$`);
+            let maxBuild = 0;
+            for (const r of releases) {
+              const m = prefixRe.exec(r.tag_name);
+              if (m) maxBuild = Math.max(maxBuild, Number.parseInt(m[1], 10));
+            }
+            const nextBuild = Math.max(maxBuild + 1, runNumber);
+            console.log(`${base}-nightly.${today}.${nextBuild}`);
+          ' "$releases_json" "$pkg_version" "$channel" "$INPUT_VERSION" "$RUN_NUMBER")
+
+          echo "Planned release: channel=$channel version=$version publish=$publish"
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
 
   release:
-    needs: discover
-    if: needs.discover.outputs.releases != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        release: ${{ fromJSON(needs.discover.outputs.releases) }}
+    needs: plan
+    if: needs.plan.outputs.should_release == 'true'
     permissions:
       contents: write
     uses: ./.github/workflows/z5-build.yml
     with:
-      channel: ${{ matrix.release.channel }}
-      tag: ${{ matrix.release.tag }}
-      sha: ${{ matrix.release.sha }}
-      publish: ${{ github.ref_name == github.event.repository.default_branch && (github.event_name == 'schedule' || inputs.publish == true) }}
+      channel: ${{ needs.plan.outputs.channel }}
+      version: ${{ needs.plan.outputs.version }}
+      publish: ${{ needs.plan.outputs.publish == 'true' }}

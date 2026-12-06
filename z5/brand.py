@@ -132,7 +132,16 @@ replace(
     '          <span className="text-lg font-medium tracking-tight">Code</span>\n',
     "",
 )
-replace("apps/web/src/components/onboarding/WelcomePage.tsx", "Welcome to T3 Code", "Welcome to Z5")
+replace(
+    "apps/web/src/components/desktopUpdate.logic.ts",
+    'const DEFAULT_DESKTOP_RELEASE_REPOSITORY = "pingdotgg/t3code";',
+    'const DEFAULT_DESKTOP_RELEASE_REPOSITORY = "azapg/t3code";',
+)
+replace(
+    "apps/desktop/src/app/DesktopStartupRecovery.ts",
+    'const RELEASES_URL = "https://github.com/pingdotgg/t3code/releases";',
+    'const RELEASES_URL = "https://github.com/azapg/t3code/releases";',
+)
 
 wordmark = Path("apps/web/src/components/T3Wordmark.tsx")
 source = wordmark.read_text(encoding="utf-8")

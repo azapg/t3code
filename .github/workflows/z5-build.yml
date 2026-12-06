@@ -6,10 +6,7 @@ on:
       channel:
         required: true
         type: string
-      tag:
-        required: true
-        type: string
-      sha:
+      version:
         required: true
         type: string
       publish:
@@ -17,58 +14,29 @@ on:
         type: boolean
 
 jobs:
-  build:
-    name: ${{ inputs.channel }} · ${{ matrix.platform }} x64
-    runs-on: ${{ matrix.runner }}
+  linux:
+    name: ${{ inputs.channel }} · linux x64
+    runs-on: ubuntu-24.04
     timeout-minutes: 50
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { platform: linux, runner: ubuntu-24.04, target: AppImage, extension: AppImage }
-          - { platform: win, runner: windows-2025, target: nsis, extension: exe }
-    defaults:
-      run:
-        shell: bash
-        working-directory: upstream
     env:
-      UPSTREAM_TAG: ${{ inputs.tag }}
-      UPSTREAM_SHA: ${{ inputs.sha }}
-      PLATFORM: ${{ matrix.platform }}
-      TARGET: ${{ matrix.target }}
-      EXTENSION: ${{ matrix.extension }}
+      CHANNEL: ${{ inputs.channel }}
+      VERSION: ${{ inputs.version }}
       T3CODE_WEB_SOURCEMAP: "false"
       VITE_RELEASE_CHANNEL: ${{ inputs.channel }}
     steps:
-      - name: Check out the exact build inputs
-        working-directory: .
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          submodules: false
+      - name: Apply Z5 branding
         run: |
           set -euo pipefail
-          git init fork
-          git -C fork config core.autocrlf false
-          git -C fork sparse-checkout set z5
-          git -C fork fetch --no-tags --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
-          git -C fork checkout --detach FETCH_HEAD
-          git init upstream
-          git -C upstream config core.autocrlf false
-          git -C upstream config core.longpaths true
-          git -C upstream fetch --no-tags --depth=1 https://github.com/pingdotgg/t3code.git \
-            "$UPSTREAM_SHA" ea96d22eeb340003703902f044aab2b32c633f9e
-          git -C upstream sparse-checkout set --no-cone '/*' '!/.repos/'
-          git -C upstream checkout --detach "$UPSTREAM_SHA"
-      - name: Apply Z5
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$UPSTREAM_SHA"
-          git apply --3way ../fork/z5/picker.patch
-          python ../fork/z5/brand.py
-          cp ../fork/z5/ModelPicker.browser.test.tsx apps/web/src/components/chat/Z5ModelPicker.browser.test.tsx
+          python3 z5/brand.py
           cp .env.example .env
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
-          node-version-file: upstream/package.json
+          node-version-file: package.json
           package-manager-cache: false
       - name: Install workspace dependencies
         run: |
@@ -78,7 +46,6 @@ jobs:
           npm install --global "$manager"
           pnpm install --frozen-lockfile --filter @t3tools/web... --filter @t3tools/desktop... --filter t3... --filter @t3tools/scripts...
       - name: Test model routing, scrolling and reasoning
-        if: matrix.platform == 'linux'
         run: |
           set -euo pipefail
           pnpm --dir apps/web exec playwright install --with-deps --only-shell chromium
@@ -87,47 +54,128 @@ jobs:
             src/components/chat/ComposerModelEffort.browser.test.tsx \
             src/components/chat/ProviderModelPicker.composition.browser.test.tsx)
       - name: Install native Linux build dependencies
-        if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libsecret-1-dev pkg-config libgtk-3-0t64 libnss3 libasound2t64 libgbm1 imagemagick xvfb
-      - name: Fetch matching WSL runtime
-        if: matrix.platform == 'win'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          repository=pingdotgg/t3code
-          archive="t3-${UPSTREAM_TAG#v}-linux-x64.tar.gz"
-          checksum=$(gh api "repos/$repository/releases/tags/$UPSTREAM_TAG" \
-            | jq -er --arg name "$archive" '.assets[] | select(.name == $name) | .digest')
-          [[ "$checksum" =~ ^sha256:[0-9a-f]{64}$ ]]
-          gh release download "$UPSTREAM_TAG" --repo "$repository" --pattern "$archive"
-          echo "${checksum#sha256:}  $archive" | sha256sum -c -
-      - name: Build installer
+          sudo apt-get install -y libsecret-1-dev pkg-config libgtk-3-0t64 libnss3 libasound2t64 libgbm1 imagemagick xvfb patchelf
+      - name: Build Linux AppImage with auto-update feed
         run: |
           set -euo pipefail
           export PATH="$(pwd)/node_modules/.bin:$PATH"
           export VITE_HOSTED_APP_URL=https://app.t3.codes
-          # Packaged Z5 installs can be updated using the next release's installer.
-          unset GITHUB_REPOSITORY
-          args=()
-          if [[ "$PLATFORM" == win ]]; then
-            args+=(--wsl-runtime "t3-${UPSTREAM_TAG#v}-linux-x64.tar.gz")
-          fi
-          node scripts/build-desktop-artifact.ts --platform "$PLATFORM" --target "$TARGET" \
-            --arch x64 --build-version "${UPSTREAM_TAG#v}" --output-dir release "${args[@]}"
-      - name: Launch the Linux AppImage
-        if: matrix.platform == 'linux'
+          export T3CODE_DESKTOP_UPDATE_REPOSITORY="$GITHUB_REPOSITORY"
+          node scripts/build-desktop-artifact.ts --platform linux --target AppImage \
+            --arch x64 --build-version "$VERSION" --output-dir release
+      - name: Verify update feed and launch the Linux AppImage
         run: |
           set -euo pipefail
           chmod +x release/*.AppImage
           appimage=("$PWD"/release/*.AppImage)
+          [[ ${#appimage[@]} -eq 1 && -f "${appimage[0]}" ]]
           mkdir linux-payload
           (cd linux-payload && "${appimage[0]}" --appimage-extract >/dev/null)
+          update_yml="linux-payload/squashfs-root/resources/app-update.yml"
+          test -f "$update_yml"
+          cat "$update_yml"
+          grep -q "owner: ${GITHUB_REPOSITORY%%/*}" "$update_yml"
+          grep -q "repo: ${GITHUB_REPOSITORY#*/}" "$update_yml"
           xvfb-run -a node scripts/smoke-desktop-app.ts --executable linux-payload/squashfs-root/t3code
-      - name: Install and launch on Windows
-        if: matrix.platform == 'win'
+      - name: Build matching Linux CLI archive for Windows WSL runtime
+        run: |
+          set -euo pipefail
+          export PATH="$(pwd)/node_modules/.bin:$PATH"
+          node scripts/update-release-package-versions.ts "$VERSION"
+          node apps/server/scripts/cli.ts build-exe --verbose
+          mkdir -p "$RUNNER_TEMP/cli-resource-monitor/linux-x64"
+          cp linux-payload/squashfs-root/resources/resource-monitor/t3-resource-monitor \
+            "$RUNNER_TEMP/cli-resource-monitor/linux-x64/t3-resource-monitor"
+          node scripts/build-cli-archive.ts --platform linux --arch x64 \
+            --version "$VERSION" \
+            --resource-monitor-dir "$RUNNER_TEMP/cli-resource-monitor" \
+            --output-dir release-cli
+          node scripts/smoke-cli-archive.ts --archive release-cli/* --expect-version "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: z5-wsl-runtime-${{ inputs.version }}
+          path: release-cli/t3-${{ inputs.version }}-linux-x64.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Stage Linux installer, updater manifest, and checksum
+        run: |
+          set -euo pipefail
+          manifest="latest-linux.yml"
+          if [[ "$CHANNEL" == nightly ]]; then
+            manifest="nightly-linux.yml"
+          fi
+          installer=(release/Z5-*.AppImage)
+          [[ ${#installer[@]} -eq 1 && -f "${installer[0]}" ]]
+          test -f "release/$manifest"
+          mkdir -p installers
+          cp "${installer[0]}" "release/$manifest" installers/
+          shopt -s nullglob
+          for bm in release/*.blockmap; do
+            cp "$bm" installers/
+          done
+          cd installers
+          sha256sum Z5-*.AppImage > Z5-linux-x64.sha256
+          ls -la
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: z5-${{ inputs.version }}-linux
+          path: installers/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  windows:
+    name: ${{ inputs.channel }} · win x64
+    needs: linux
+    runs-on: windows-2025
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      CHANNEL: ${{ inputs.channel }}
+      VERSION: ${{ inputs.version }}
+      T3CODE_WEB_SOURCEMAP: "false"
+      VITE_RELEASE_CHANNEL: ${{ inputs.channel }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          submodules: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: z5-wsl-runtime-${{ inputs.version }}
+          path: wsl-runtime
+      - name: Apply Z5 branding
+        run: |
+          set -euo pipefail
+          python z5/brand.py
+          cp .env.example .env
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - name: Install workspace dependencies
+        run: |
+          set -euo pipefail
+          manager=$(node -p 'require("./package.json").packageManager')
+          [[ "$manager" =~ ^pnpm@[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          npm install --global "$manager"
+          pnpm install --frozen-lockfile --filter @t3tools/web... --filter @t3tools/desktop... --filter t3... --filter @t3tools/scripts...
+      - name: Build Windows installer with auto-update feed
+        run: |
+          set -euo pipefail
+          export PATH="$(pwd)/node_modules/.bin:$PATH"
+          export VITE_HOSTED_APP_URL=https://app.t3.codes
+          export T3CODE_DESKTOP_UPDATE_REPOSITORY="$GITHUB_REPOSITORY"
+          node scripts/build-desktop-artifact.ts --platform win --target nsis \
+            --arch x64 --build-version "$VERSION" --output-dir release \
+            --wsl-runtime "wsl-runtime/t3-${VERSION}-linux-x64.tar.gz"
+      - name: Verify update feed and launch on Windows
         shell: pwsh
         run: |
           $installers = @(Get-ChildItem release/Z5-*.exe -File)
@@ -135,29 +183,42 @@ jobs:
           $destination = Join-Path $env:RUNNER_TEMP "z5-install"
           $install = Start-Process -FilePath $installers[0].FullName -ArgumentList '/S', "/D=$destination" -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Z5 installer exited with code $($install.ExitCode)" }
+          $updateYml = Join-Path $destination "resources/app-update.yml"
+          if (-not (Test-Path $updateYml)) { throw "Missing resources/app-update.yml in installed Windows app" }
+          Get-Content $updateYml
           $apps = @(Get-ChildItem "$destination/Z5*.exe" -File)
           if ($apps.Count -ne 1) { throw "Expected one installed Z5 executable" }
           node scripts/smoke-desktop-app.ts --executable $apps[0].FullName
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Stage the tested installer and checksum
+      - name: Stage Windows installer, updater manifest, and checksum
         run: |
           set -euo pipefail
-          installer=(release/Z5-*."$EXTENSION")
+          manifest="latest.yml"
+          if [[ "$CHANNEL" == nightly ]]; then
+            manifest="nightly.yml"
+          fi
+          installer=(release/Z5-*.exe)
           [[ ${#installer[@]} -eq 1 && -f "${installer[0]}" ]]
-          mkdir ../installers
-          cp "${installer[0]}" ../installers/
-          cd ../installers
-          sha256sum "Z5-"*."$EXTENSION" > "Z5-$PLATFORM-x64.sha256"
+          test -f "release/$manifest"
+          mkdir -p installers
+          cp "${installer[0]}" "release/$manifest" installers/
+          shopt -s nullglob
+          for bm in release/*.blockmap; do
+            cp "$bm" installers/
+          done
+          cd installers
+          sha256sum Z5-*.exe > Z5-win-x64.sha256
+          ls -la
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: z5-${{ inputs.tag }}-${{ matrix.platform }}
+          name: z5-${{ inputs.version }}-win
           path: installers/
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
 
   publish:
-    needs: build
+    needs: [linux, windows]
     if: inputs.publish
     runs-on: ubuntu-24.04
     permissions:
@@ -166,21 +227,20 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       CHANNEL: ${{ inputs.channel }}
-      TAG: ${{ inputs.tag }}
-      UPSTREAM_SHA: ${{ inputs.sha }}
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          pattern: z5-${{ inputs.tag }}-*
+          pattern: z5-${{ inputs.version }}-*
           path: installers
           merge-multiple: true
-      - name: Publish both installers
+      - name: Publish installers and update feed
         shell: bash
         working-directory: installers
         run: |
           set -euo pipefail
           sha256sum -c Z5-linux-x64.sha256 Z5-win-x64.sha256
-          release_tag="z5-$TAG"
+          release_tag="v$VERSION"
           flags=(--latest)
           if [[ "$CHANNEL" == nightly ]]; then
             flags=(--prerelease --latest=false)
@@ -188,15 +248,27 @@ jobs:
           {
             echo "Z5 is an unofficial fork of T3 Code. It is not affiliated with or endorsed by T3 Tools, Inc."
             echo
-            echo "Upstream: [${TAG}](https://github.com/pingdotgg/t3code/releases/tag/$TAG) (\`$UPSTREAM_SHA\`)."
-            echo "Z5 build configuration: \`$GITHUB_SHA\`."
+            echo "Built from \`$GITHUB_REPOSITORY\` commit \`$GITHUB_SHA\`."
             echo
-            echo "Use the AppImage on Linux or the unsigned installer on Windows 11. Both are x64."
+            echo "Use the AppImage on Linux or the unsigned installer on Windows 11. Both are x64 and include automatic updates from \`$GITHUB_REPOSITORY\`."
           } > ../notes.md
           if ! gh release view "$release_tag" --json isDraft >/dev/null 2>&1; then
             gh release create "$release_tag" --target "$GITHUB_SHA" --draft \
-              --title "Z5 ${TAG#v}" --notes-file ../notes.md "${flags[@]}"
+              --title "Z5 $VERSION" --notes-file ../notes.md "${flags[@]}"
           fi
           test "$(gh release view "$release_tag" --json isDraft --jq .isDraft)" = true
-          gh release upload "$release_tag" --clobber Z5-*.AppImage Z5-*.exe Z5-*.sha256
+          shopt -s nullglob
+          assets=(Z5-*.AppImage Z5-*.exe *.yml *.blockmap Z5-*.sha256)
+          gh release upload "$release_tag" --clobber "${assets[@]}"
           gh release edit "$release_tag" --draft=false "${flags[@]}"
+
+          if [[ "$CHANNEL" == nightly ]]; then
+            gh api "repos/$GH_REPO/releases/tags/$release_tag" --jq '{tag_name, name, body}' > ../nightly.json
+            if ! gh release view update-feed >/dev/null 2>&1; then
+              gh release create update-feed --target "$GITHUB_SHA" --prerelease --latest=false \
+                --title "Update feed" \
+                --notes "The desktop updater reads this release to find the newest nightly. Do not delete it."
+            fi
+            gh release upload update-feed ../nightly.json --clobber
+            gh release edit update-feed --draft=false --prerelease --latest=false
+          fi
