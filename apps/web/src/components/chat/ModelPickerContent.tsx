@@ -76,7 +76,7 @@ import {
 import { providerModelKey, sortProviderModelItems } from "../../modelOrdering";
 import { hasRuntimeModelCatalog } from "../../providerModels";
 
-type ModelPickerItem = {
+export type ModelPickerItem = {
   slug: string;
   name: string;
   shortName?: string;
@@ -110,7 +110,7 @@ export function resolveModelPickerSelectedModel(input: {
   return input.options.find((option) => option.slug === input.model);
 }
 
-function shouldIncludeModelPickerOption(input: {
+export function shouldIncludeModelPickerOption(input: {
   readonly entry: ProviderInstanceEntry;
   readonly option: ModelEsque;
   readonly activeInstanceId: ProviderInstanceId;
@@ -129,7 +129,7 @@ function shouldIncludeModelPickerOption(input: {
   );
 }
 
-function shouldOfferModelPickerSetup(
+export function shouldOfferModelPickerSetup(
   entry: ProviderInstanceEntry,
   options: ReadonlyArray<ModelEsque>,
 ): boolean {
@@ -183,7 +183,7 @@ function ModelListSeparator() {
   return <div className="h-0.5" />;
 }
 
-function modelJumpLabelsByKey(
+export function modelJumpLabelsByKey(
   modelKeys: ReadonlyArray<string>,
   keybindings: ResolvedKeybindingsConfig,
   terminalOpen: boolean,
@@ -203,7 +203,7 @@ function modelJumpLabelsByKey(
   return mapping.size > 0 ? mapping : EMPTY_MODEL_JUMP_LABELS;
 }
 
-function ModelPickerProviderNotices({
+export function ModelPickerProviderNotices({
   setupEntries,
   updateRequiredNotices,
   emptyLabel,
@@ -274,7 +274,7 @@ function ModelPickerProviderNotices({
   );
 }
 
-function ModelPickerList({
+export function ModelPickerList({
   listRef,
   itemKeys,
   extraData,
@@ -331,7 +331,11 @@ function ModelPickerList({
 }
 
 // Capture gives picker shortcuts priority over the composer.
-function WindowKeyDownListener({ onKeyDown }: { onKeyDown: (event: KeyboardEvent) => void }) {
+export function WindowKeyDownListener({
+  onKeyDown,
+}: {
+  onKeyDown: (event: KeyboardEvent) => void;
+}) {
   const handleKeyDown = useEffectEvent(onKeyDown);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes a capture-phase window keydown listener for the picker's lifetime
   useEffect(() => {
