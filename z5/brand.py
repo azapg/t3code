@@ -55,6 +55,16 @@ replace(
 replace(desktop + "DesktopEnvironment.ts", "com.t3tools.t3code", "org.nightingalelab.z5")
 replace(desktop + "DesktopEarlyElectronStartup.ts", "com.t3tools.T3Code", "org.nightingalelab.Z5")
 
+# Electron uses its internal app name for Linux keyring lookup. Keep the
+# existing name for this channel while branding windows and the launcher Z5.
+replace(
+    desktop + "DesktopAppIdentity.ts",
+    '`${environment.branding.baseName} ${environment.branding.stageLabel}`,',
+    'environment.platform === "linux"\n'
+    '        ? `T3 Code ${environment.branding.stageLabel}`\n'
+    '        : `${environment.branding.baseName} ${environment.branding.stageLabel}`,',
+)
+
 package = Path("apps/desktop/package.json")
 metadata = json.loads(package.read_text(encoding="utf-8"))
 metadata["productName"] = "Z5"
@@ -69,6 +79,13 @@ replace(builder, 'target: target === "AppImage" ? [target, "deb"] : [target]', "
 replace(builder, '"com.t3tools.T3Code"', '"org.nightingalelab.Z5"')
 replace(builder, '"T3 Tools <hello@t3.codes>"', '"Z5"')
 replace(builder, 'name: "T3 Code",', 'name: "Z5",')
+replace(builder, 'homepage: "https://t3.codes",', 'homepage: "https://github.com/azapg/t3code",')
+replace(builder, 'author: "T3 Tools",', 'author: "Z5 contributors",')
+replace(
+    builder,
+    "T3 Code is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
+    "Z5 is an unofficial desktop fork of T3 Code.",
+)
 
 installer = "apps/desktop/resources/installer.nsh"
 replace(installer, "T3 Code (Beta)", "Z5")
