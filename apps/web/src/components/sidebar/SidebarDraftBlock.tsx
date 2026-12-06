@@ -224,6 +224,8 @@ export function useSidebarDrafts(
   scopedProjectKeys: ReadonlySet<string> | null,
   routeDraftId: string | null,
   terminalLabels: ReadonlyMap<string, string>,
+  scopedEnvironmentIds: ReadonlySet<string> | null = null,
+  hideDrafts = false,
 ): { draftIds: readonly DraftId[]; routeDraftComposer: ComposerThreadDraftState | null } {
   const [frozenRoute, setFrozenRoute] = useState<{
     routeDraftId: string | null;
@@ -236,6 +238,7 @@ export function useSidebarDrafts(
     frozenRoute.routeDraftId === routeDraftId ? frozenRoute.composer : null;
   const draftIds = useComposerDraftStore(
     useShallow((store) => {
+      if (hideDrafts) return [];
       const listed: [string, DraftSessionState][] = [];
       for (const [draftKey, session] of Object.entries(store.draftThreadsByThreadKey)) {
         if (session.promotedTo != null) continue;
@@ -243,6 +246,9 @@ export function useSidebarDrafts(
           scopedProjectKeys !== null &&
           !scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)
         ) {
+          continue;
+        }
+        if (scopedEnvironmentIds !== null && !scopedEnvironmentIds.has(session.environmentId)) {
           continue;
         }
         // Composer edits stay frozen while open; terminals come and go live.

@@ -109,6 +109,27 @@ it("reuses a large thread list across tab renders and updates when its inputs ch
     seen.at(-1)!.layout.items.every((item) => item.thread.environmentId === environmentId),
   ).toBe(true);
 
+  const threadNeedingApproval = { ...threads[0]!, hasPendingApprovals: true };
+  await act(async () =>
+    root.render(
+      <Probe
+        input={{
+          ...input,
+          threads: [threadNeedingApproval, ...threads.slice(1)],
+          providerStatusFilter: {
+            providerKey: `instance:${threadNeedingApproval.providerInstanceId}`,
+            status: "attention",
+            providersByEnvironmentId: new Map(),
+          },
+        }}
+        tab="chats"
+      />,
+    ),
+  );
+  expect(seen.at(-1)!.layout.items.map((item) => item.thread.id)).toEqual([
+    threadNeedingApproval.id,
+  ]);
+
   const queuedThreadKeys = new Set([`${environmentId}:thread-150`]);
   await act(async () => root.render(<Probe input={{ ...input, queuedThreadKeys }} tab="chats" />));
   const queued = seen.at(-1)!;

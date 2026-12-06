@@ -5726,5 +5726,17 @@
   "f6cf1627f4acc5ef": "Sichtbarkeit des Kommentars",
   "eb1fd384ad5919dd": "Interne Notiz",
   "b45f0b467e9406d0": "Dem Kunden antworten",
-  "15e5597f8f93ce12": "{start} bis {end}"
+  "15e5597f8f93ce12": "{start} bis {end}",
+  "a74ba2b8adb4fccd": "Ändere oder entferne aktive Filter, um mehr Threads anzuzeigen.",
+  "6f756ef74c2e64de": "Threads nach Anbieter filtern",
+  "46aae4a2027332a1": "Beliebiger Status",
+  "637072224e39c2a9": "Threads nach Status filtern",
+  "9de812ce7038cdc8": "Erfordert Aufmerksamkeit",
+  "d44cdaae9e2adeea": "Arbeitet",
+  "8df34d4943f52ae5": "Ungelesen",
+  "274373ddefc63818": "Mit Pull Request",
+  "a87995fdc303cbfa": "Anbieter",
+  "c944ab4b126d5ed9": "Threads aller Anbieter anzeigen",
+  "53d5dc3df5309291": "Status",
+  "f136990a6851acaf": "Threads mit beliebigem Status anzeigen"
 }

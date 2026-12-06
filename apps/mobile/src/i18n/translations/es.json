@@ -5720,5 +5720,17 @@
   "f6cf1627f4acc5ef": "Visibilidad del comentario",
   "eb1fd384ad5919dd": "Nota interna",
   "b45f0b467e9406d0": "Responder al cliente",
-  "15e5597f8f93ce12": "{start} a {end}"
+  "15e5597f8f93ce12": "{start} a {end}",
+  "a74ba2b8adb4fccd": "Cambia o borra los filtros activos para ver más hilos.",
+  "6f756ef74c2e64de": "Filtrar hilos por proveedor",
+  "46aae4a2027332a1": "Cualquier estado",
+  "637072224e39c2a9": "Filtrar hilos por estado",
+  "9de812ce7038cdc8": "Requiere atención",
+  "d44cdaae9e2adeea": "En curso",
+  "8df34d4943f52ae5": "Sin leer",
+  "274373ddefc63818": "Con pull request",
+  "a87995fdc303cbfa": "Proveedor",
+  "c944ab4b126d5ed9": "Mostrar hilos de todos los proveedores",
+  "53d5dc3df5309291": "Estado",
+  "f136990a6851acaf": "Mostrar hilos con cualquier estado"
 }

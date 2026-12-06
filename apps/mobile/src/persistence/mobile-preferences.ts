@@ -66,9 +66,14 @@ export const IssueSavedView = Schema.Struct({
 export type IssueSavedView = typeof IssueSavedView.Type;
 const isIssueSavedView = Schema.is(IssueSavedView);
 
+export const ThreadListStatusFilter = Schema.Literals(["attention", "working", "unread", "has-pr"]);
+export type ThreadListStatusFilter = typeof ThreadListStatusFilter.Type;
+
 const ThreadListFilters = Schema.Struct({
   environmentId: Schema.NullOr(EnvironmentId),
   projectKey: Schema.NullOr(Schema.String),
+  providerKey: Schema.optional(Schema.NullOr(Schema.String)),
+  status: Schema.optional(Schema.NullOr(ThreadListStatusFilter)),
 });
 export type ThreadListFilters = typeof ThreadListFilters.Type;
 

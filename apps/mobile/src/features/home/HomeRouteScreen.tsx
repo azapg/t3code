@@ -11,6 +11,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 
 import { useProjects } from "../../state/entities";
+import { threadListEnvironmentsAtom } from "../../state/presentation";
 import { steadyNavigationThreadShellsAtom } from "../../state/threads";
 import { useLaunchingThreads, usePendingNewTasks } from "../../state/use-pending-new-tasks";
 import { useWorkspaceState } from "../../state/workspace";
@@ -40,7 +41,11 @@ import { useSelectWorkspaceTab } from "../layout/workspace/useSelectWorkspaceTab
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import { WorkspaceListEmptyDetail } from "../layout/workspace/WorkspaceListEmptyDetail";
 import { WorkspaceListHeader } from "../layout/workspace/WorkspaceListHeader";
-import { buildHomeListFilterMenuItems, homeListFilterEnvironments } from "./home-list-filter-menu";
+import {
+  buildHomeListFilterMenuItems,
+  homeListFilterEnvironments,
+  homeListFilterProviders,
+} from "./home-list-filter-menu";
 
 export function HomeRouteScreen() {
   const gt = useGT();
@@ -118,8 +123,25 @@ export function HomeRouteScreen() {
     options: listOptions,
     setSelectedEnvironmentId,
     setSelectedProjectKey,
+    setSelectedProviderKey,
+    setSelectedStatus,
+    resetFilters,
   } = useHomeListOptions(availableEnvironmentIds);
   const selectedEnvironmentId = listOptions.selectedEnvironmentId;
+  const { providersByEnvironmentId } = useAtomValueWhileVisible(
+    threadListEnvironmentsAtom,
+    visible,
+  );
+  const { providers: providerFilterOptions, selectedProviderKey } = useMemo(
+    () =>
+      homeListFilterProviders({
+        threads,
+        providersByEnvironmentId,
+        selectedProviderKey: listOptions.selectedProviderKey,
+      }),
+    [listOptions.selectedProviderKey, providersByEnvironmentId, threads],
+  );
+  const selectedStatus = listOptions.selectedStatus;
   const projectScopes = useMemo(
     () =>
       buildHomeProjectScopes(
@@ -173,15 +195,24 @@ export function HomeRouteScreen() {
             accessibilityLabel: gt("Search threads"),
           }}
           filter={{
-            customized: selectedEnvironmentId !== null || selectedProjectKey !== null,
+            customized:
+              selectedEnvironmentId !== null ||
+              selectedProjectKey !== null ||
+              selectedProviderKey !== null ||
+              selectedStatus !== null,
             items: buildHomeListFilterMenuItems(
               {
                 environments,
                 projects: projectFilterOptions,
+                providers: providerFilterOptions,
                 selectedEnvironmentId,
                 selectedProjectKey,
+                selectedProviderKey,
+                selectedStatus,
                 onEnvironmentChange: setSelectedEnvironmentId,
                 onProjectChange: setSelectedProjectKey,
+                onProviderChange: setSelectedProviderKey,
+                onStatusChange: setSelectedStatus,
               },
               m,
             ),
@@ -206,6 +237,9 @@ export function HomeRouteScreen() {
           onRegenerateThreadTitle={regenerateThreadTitle}
           onEnvironmentChange={setSelectedEnvironmentId}
           onProjectChange={setSelectedProjectKey}
+          onProviderChange={setSelectedProviderKey}
+          onStatusChange={setSelectedStatus}
+          onResetFilters={resetFilters}
           onOpenSettings={() => selectTab("settings")}
           onSearchQueryChange={setSearchQuery}
           onSelectThread={handleSelectThread}
@@ -231,6 +265,9 @@ export function HomeRouteScreen() {
           searchQuery={searchQuery}
           selectedEnvironmentId={selectedEnvironmentId}
           selectedProjectKey={selectedProjectKey}
+          selectedProviderKey={selectedProviderKey}
+          selectedStatus={selectedStatus}
+          providers={providerFilterOptions}
           threads={threads}
           visible={visible}
         />

@@ -5728,5 +5728,17 @@
   "f6cf1627f4acc5ef": "Comment audience",
   "eb1fd384ad5919dd": "Internal note",
   "b45f0b467e9406d0": "Reply to customer",
-  "15e5597f8f93ce12": "{start} to {end}"
+  "15e5597f8f93ce12": "{start} to {end}",
+  "a74ba2b8adb4fccd": "Change or clear your active filters to see more threads.",
+  "6f756ef74c2e64de": "Filter threads by provider",
+  "46aae4a2027332a1": "Any status",
+  "637072224e39c2a9": "Filter threads by status",
+  "9de812ce7038cdc8": "Needs attention",
+  "d44cdaae9e2adeea": "Working",
+  "8df34d4943f52ae5": "Unread",
+  "274373ddefc63818": "Has PR",
+  "a87995fdc303cbfa": "Provider",
+  "c944ab4b126d5ed9": "Show threads from every provider",
+  "53d5dc3df5309291": "Status",
+  "f136990a6851acaf": "Show threads with any status"
 }

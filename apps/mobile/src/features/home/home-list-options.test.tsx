@@ -43,9 +43,30 @@ it("saves the scope from every update made in one event", async () => {
   });
 
   expect(harness.saved.at(-1)).toEqual({
-    threadListFilters: { environmentId: ENVIRONMENT, projectKey: "env-1:project-1" },
+    threadListFilters: {
+      environmentId: ENVIRONMENT,
+      projectKey: "env-1:project-1",
+      providerKey: null,
+      status: null,
+    },
   });
   expect(controls!.options.selectedEnvironmentId).toBe(ENVIRONMENT);
   expect(controls!.options.selectedProjectKey).toBe("env-1:project-1");
+  act(() => {
+    controls!.setSelectedProviderKey("codex:codex");
+    controls!.setSelectedStatus("working");
+  });
+  const savesBeforeReset = harness.saved.length;
+  act(() => controls!.resetFilters());
+  expect(harness.saved.slice(savesBeforeReset)).toEqual([
+    {
+      threadListFilters: {
+        environmentId: null,
+        projectKey: null,
+        providerKey: null,
+        status: null,
+      },
+    },
+  ]);
   act(() => root.unmount());
 });
