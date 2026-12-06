@@ -1109,6 +1109,22 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+export const DesktopWindowControlButtonSchema = Schema.Literals(["minimize", "maximize", "close"]);
+export type DesktopWindowControlButton = typeof DesktopWindowControlButtonSchema.Type;
+
+export const DesktopWindowControlsLayoutSchema = Schema.Struct({
+  left: Schema.Array(DesktopWindowControlButtonSchema),
+  right: Schema.Array(DesktopWindowControlButtonSchema),
+});
+export type DesktopWindowControlsLayout = typeof DesktopWindowControlsLayoutSchema.Type;
+
+export const DesktopWindowControlActionSchema = Schema.Literals([
+  "minimize",
+  "toggle-maximize",
+  "close",
+]);
+export type DesktopWindowControlAction = typeof DesktopWindowControlActionSchema.Type;
+
 export interface DesktopBridge {
   getAppBranding: () => DesktopAppBranding | null;
   getDatabaseMigrationProgress?: () => Promise<DatabaseMigrationProgress | null>;
@@ -1219,6 +1235,11 @@ export interface DesktopBridge {
   onQuitShortcut: (listener: (event: QuitShortcutHintEvent) => void) => () => void;
   getWindowFullscreenState: () => boolean;
   onWindowFullscreenStateChange: (listener: (fullscreen: boolean) => void) => () => void;
+  /** Custom Linux window controls layout from desktop preferences; null on macOS and Windows. */
+  getWindowControlsLayout?: () => DesktopWindowControlsLayout | null;
+  getWindowMaximizedState?: () => boolean;
+  onWindowMaximizedStateChange?: (listener: (maximized: boolean) => void) => () => void;
+  performWindowControlAction?: (action: DesktopWindowControlAction) => Promise<void>;
   getWindowZoomFactor: () => number;
   getUpdateState: () => Promise<DesktopUpdateState>;
   /** `minimumVersion` is a track switch's checked release; nothing older is offered after. */

@@ -31,6 +31,7 @@ import * as DesktopBackendPool from "../../backend/DesktopBackendPool.ts";
 import * as DesktopAppSettings from "../../settings/DesktopAppSettings.ts";
 import * as DesktopShellEnvironment from "../../shell/DesktopShellEnvironment.ts";
 import * as DesktopManagedPolicy from "../../app/DesktopManagedPolicy.ts";
+import * as DesktopWindowControlsLayout from "../../app/DesktopWindowControlsLayout.ts";
 import * as DesktopWslEnvironment from "../../wsl/DesktopWslEnvironment.ts";
 import * as ElectronDialog from "../../electron/ElectronDialog.ts";
 import * as ElectronWindow from "../../electron/ElectronWindow.ts";
@@ -38,7 +39,10 @@ import * as IpcChannels from "../channels.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
 import {
   getLocalEnvironmentBootstraps,
+  getWindowControlsLayout,
+  getWindowMaximizedState,
   installRelayTelemetryEnabled,
+  performWindowControlAction,
   pickProjectFavicon,
   probeRemoteEditors,
   readMedia,
@@ -678,5 +682,80 @@ describe("probeRemoteEditors PATH scan", () => {
         .map((entry) => reads.get(entry) ?? 0);
       assert.strictEqual(Math.max(...pathReads), platform === "win32" ? 1 : 0);
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+});
+
+describe("window control IPC methods", () => {
+  it.effect("returns the resolved window controls layout and maximized state", () =>
+    Effect.gen(function* () {
+      const fakeWindow = {
+        isDestroyed: () => false,
+        isMaximized: () => true,
+      } as unknown as Electron.BrowserWindow;
+      const layout = { left: [], right: ["minimize", "maximize", "close"] } as const;
+
+      const resolvedLayout = yield* getWindowControlsLayout.handler().pipe(
+        Effect.provideService(DesktopWindowControlsLayout.DesktopWindowControlsLayout, {
+          layout,
+        }),
+      );
+      assert.deepStrictEqual(resolvedLayout, layout);
+
+      const maximized = yield* getWindowMaximizedState.handler().pipe(
+        Effect.provide(
+          Layer.mock(ElectronWindow.ElectronWindow, {
+            currentMainOrFirst: Effect.succeedSome(fakeWindow),
+          }),
+        ),
+      );
+      assert.isTrue(maximized);
+    }),
+  );
+
+  it.effect("performs minimize, toggle-maximize, and close only for the main window sender", () =>
+    Effect.gen(function* () {
+      let maximized = false;
+      const calls: string[] = [];
+      const fakeWindow = {
+        isDestroyed: () => false,
+        isMaximized: () => maximized,
+        minimize: () => calls.push("minimize"),
+        maximize: () => {
+          maximized = true;
+          calls.push("maximize");
+        },
+        unmaximize: () => {
+          maximized = false;
+          calls.push("unmaximize");
+        },
+        close: () => calls.push("close"),
+        webContents: { id: 42 },
+      } as unknown as Electron.BrowserWindow;
+      const windowLayer = Layer.mock(ElectronWindow.ElectronWindow, {
+        main: Effect.succeedSome(fakeWindow),
+      });
+      const mainEvent = { sender: { id: 42 } } as Electron.IpcMainInvokeEvent;
+      const otherEvent = { sender: { id: 99 } } as Electron.IpcMainInvokeEvent;
+
+      yield* performWindowControlAction
+        .handler("close", otherEvent)
+        .pipe(Effect.provide(windowLayer));
+      assert.deepStrictEqual(calls, []);
+
+      yield* performWindowControlAction
+        .handler("minimize", mainEvent)
+        .pipe(Effect.provide(windowLayer));
+      yield* performWindowControlAction
+        .handler("toggle-maximize", mainEvent)
+        .pipe(Effect.provide(windowLayer));
+      yield* performWindowControlAction
+        .handler("toggle-maximize", mainEvent)
+        .pipe(Effect.provide(windowLayer));
+      yield* performWindowControlAction
+        .handler("close", mainEvent)
+        .pipe(Effect.provide(windowLayer));
+
+      assert.deepStrictEqual(calls, ["minimize", "maximize", "unmaximize", "close"]);
+    }),
   );
 });
