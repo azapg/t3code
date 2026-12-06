@@ -29,6 +29,12 @@ Threads don't require a project. Pick **No project** (or press `mod+alt+n` on we
 - **Undo** (web/desktop): Unpinning, settling, snoozing, archiving, or discarding a draft shows a 5-second **Undo** toast (`mod+z`).
 - **Titles**: Choose **Regenerate title** from a thread's menu, or customize title style in **Settings → Threads → Text generation → Thread title instructions** (global or per-project).
 
+### Find threads with filters
+
+Open **Filter threads** to narrow the list by project, environment, provider, or status. Combine filters to find work such as threads that need attention on a particular machine. Search narrows the filtered list further.
+
+On web and desktop, you can pick several values in a category. A thread matches when it fits any selected value in each active category. Remove a filter using its chip under search, or clear them all at once.
+
 ### Working section (beta)
 
 Enabled by default (**Settings → General → Working section**, per device). Unpinned threads that are actively running—or waiting on subagents, watched PRs, or monitors—collapse into a **Working** section below Active, and return to the top of Active when they finish, fail, or need input.

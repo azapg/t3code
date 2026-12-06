@@ -49,6 +49,7 @@ import { useHomeListOptions } from "../home/home-list-options";
 import {
   buildHomeListFilterMenuItems,
   homeListFilterEnvironments,
+  homeListFilterProviders,
 } from "../home/home-list-filter-menu";
 import {
   buildHomeProjectScopes,
@@ -162,8 +163,37 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const availableEnvironmentIds = new Set(
     environments.map((environment) => environment.environmentId),
   );
-  const { options, setSelectedEnvironmentId, setSelectedProjectKey } =
-    useHomeListOptions(availableEnvironmentIds);
+  const {
+    options,
+    setSelectedEnvironmentId,
+    setSelectedProjectKey,
+    setSelectedProviderKey,
+    setSelectedStatus,
+  } = useHomeListOptions(availableEnvironmentIds);
+  const listEnvironments = useAtomValue(threadListEnvironmentsAtom);
+  const {
+    providersByEnvironmentId,
+    machineByEnvironmentId,
+    settlementEnvironmentIds,
+    snoozeEnvironmentIds,
+    snoozePresetsByEnvironmentId,
+    pinningEnvironmentIds,
+    autoSettleOptOutEnvironmentIds,
+    pinReorderEnvironmentIds,
+    activeReorderEnvironmentIds,
+    titleRegenerationEnvironmentIds,
+  } = listEnvironments;
+  const { providers: providerFilterOptions, selectedProviderKey } = useMemo(
+    () =>
+      homeListFilterProviders({
+        threads,
+        providersByEnvironmentId,
+        selectedProviderKey: options.selectedProviderKey,
+      }),
+    [threads, providersByEnvironmentId, options.selectedProviderKey],
+  );
+  const selectedStatus = options.selectedStatus;
+  const hasProviderStatusFilter = selectedProviderKey !== null || selectedStatus !== null;
   const searchEnvironmentIds =
     options.selectedEnvironmentId === null
       ? workspaceEnvironments
@@ -237,7 +267,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const [settledVisibleCount, setSettledVisibleCount] = useState(
     THREAD_LIST_V2_SETTLED_INITIAL_COUNT,
   );
-  const settledResetKey = `${options.selectedEnvironmentId ?? "all"}:${selectedProjectKey ?? "all"}:${props.searchQuery.trim()}`;
+  const settledResetKey = `${options.selectedEnvironmentId ?? "all"}:${selectedProjectKey ?? "all"}:${selectedProviderKey ?? "all"}:${selectedStatus ?? "all"}:${props.searchQuery.trim()}`;
   const [lastSettledResetKey, setLastSettledResetKey] = useState(settledResetKey);
   if (lastSettledResetKey !== settledResetKey) {
     setLastSettledResetKey(settledResetKey);
@@ -256,19 +286,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     toggleWorkingShelf,
   } = useThreadListV2ShelfPreferences();
   const now = useThreadListNow(threads);
-  const listEnvironments = useAtomValue(threadListEnvironmentsAtom);
-  const {
-    providersByEnvironmentId,
-    machineByEnvironmentId,
-    settlementEnvironmentIds,
-    snoozeEnvironmentIds,
-    snoozePresetsByEnvironmentId,
-    pinningEnvironmentIds,
-    autoSettleOptOutEnvironmentIds,
-    pinReorderEnvironmentIds,
-    activeReorderEnvironmentIds,
-    titleRegenerationEnvironmentIds,
-  } = listEnvironments;
   const resolveProviderInstance = useThreadRowProviderInstanceResolver(providersByEnvironmentId);
   const pendingOrder = usePendingThreadOrder();
   const {
@@ -281,6 +298,11 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     pendingTasks,
     environmentId: options.selectedEnvironmentId,
     projectRefs: selectedProjectScope === null ? null : selectedProjectScope.projectRefs,
+    providerStatusFilter: {
+      providerKey: selectedProviderKey,
+      status: selectedStatus,
+      providersByEnvironmentId,
+    },
     searchQuery: props.searchQuery,
     searchMatches: threadSearchMatchByKey,
     settlementEnvironmentIds,
@@ -546,15 +568,23 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         accessibilityLabel: gt("Search threads"),
       }}
       filter={{
-        customized: options.selectedEnvironmentId !== null || selectedProjectKey !== null,
+        customized:
+          options.selectedEnvironmentId !== null ||
+          selectedProjectKey !== null ||
+          hasProviderStatusFilter,
         items: buildHomeListFilterMenuItems(
           {
             environments,
             projects: projectFilterOptions,
+            providers: providerFilterOptions,
             selectedEnvironmentId: options.selectedEnvironmentId,
             selectedProjectKey,
+            selectedProviderKey,
+            selectedStatus,
             onEnvironmentChange: setSelectedEnvironmentId,
             onProjectChange: setSelectedProjectKey,
+            onProviderChange: setSelectedProviderKey,
+            onStatusChange: setSelectedStatus,
           },
           messages,
         ),
@@ -589,9 +619,11 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 : threadSearch.failed
                   ? gt("Couldn't search thread messages")
                   : gt("No matching threads")
-              : selectedProjectScope !== null
-                ? gt("No threads in {project}", { project: selectedProjectScope.title })
-                : gt("No threads yet")}
+              : hasProviderStatusFilter
+                ? gt("No matching threads")
+                : selectedProjectScope !== null
+                  ? gt("No threads in {project}", { project: selectedProjectScope.title })
+                  : gt("No threads yet")}
       </Text>
       {showAddEnvironment ? (
         <View className={Platform.OS === "android" ? "self-center" : "px-2"}>

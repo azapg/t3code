@@ -5720,5 +5720,17 @@
   "f6cf1627f4acc5ef": "Visibilidade do comentário",
   "eb1fd384ad5919dd": "Nota interna",
   "b45f0b467e9406d0": "Responder ao cliente",
-  "15e5597f8f93ce12": "{start} a {end}"
+  "15e5597f8f93ce12": "{start} a {end}",
+  "a74ba2b8adb4fccd": "Altere ou limpe os filtros ativos para ver mais conversas.",
+  "6f756ef74c2e64de": "Filtrar conversas por provedor",
+  "46aae4a2027332a1": "Qualquer status",
+  "637072224e39c2a9": "Filtrar conversas por status",
+  "9de812ce7038cdc8": "Requer atenção",
+  "d44cdaae9e2adeea": "Em andamento",
+  "8df34d4943f52ae5": "Não lida",
+  "274373ddefc63818": "Com pull request",
+  "a87995fdc303cbfa": "Provedor",
+  "c944ab4b126d5ed9": "Mostrar conversas de todos os provedores",
+  "53d5dc3df5309291": "Status",
+  "f136990a6851acaf": "Mostrar conversas com qualquer status"
 }

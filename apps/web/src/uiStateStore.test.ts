@@ -20,6 +20,9 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     projectExpandedById: {},
     projectOrder: [],
     sidebarProjectScopeKeys: [],
+    sidebarEnvironmentFilterIds: [],
+    sidebarProviderFilterKeys: [],
+    sidebarStatusFilters: [],
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
@@ -118,6 +121,9 @@ describe("parsePersistedState", () => {
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
+      sidebarEnvironmentFilterIds: [],
+      sidebarProviderFilterKeys: [],
+      sidebarStatusFilters: [],
       pullRequestMergeMethod: "merge",
     });
   });
@@ -204,6 +210,9 @@ describe("uiStateStore persistence", () => {
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
+      sidebarEnvironmentFilterIds: [],
+      sidebarProviderFilterKeys: [],
+      sidebarStatusFilters: [],
       sidebarProjectScopeKey: null,
       pullRequestMergeMethod: "merge",
     });
@@ -253,5 +262,30 @@ describe("uiStateStore persistence", () => {
       parsePersistedState({ sidebarProjectScopeKey: "github.com/pingdotgg/t3code" })
         .sidebarProjectScopeKeys,
     ).toEqual(["github.com/pingdotgg/t3code"]);
+  });
+
+  it("persists and sanitizes environment, provider, and status sidebar filters", () => {
+    persistState(
+      makeUiState({
+        sidebarEnvironmentFilterIds: ["devbox", "local"],
+        sidebarProviderFilterKeys: ["claudeAgent:claude code"],
+        sidebarStatusFilters: ["attention", "working"],
+      }),
+    );
+
+    const persisted = JSON.parse(
+      localStorageStub.getItem(PERSISTED_STATE_KEY) ?? "{}",
+    ) as PersistedUiState;
+    expect(parsePersistedState(persisted)).toMatchObject({
+      sidebarEnvironmentFilterIds: ["devbox", "local"],
+      sidebarProviderFilterKeys: ["claudeAgent:claude code"],
+      sidebarStatusFilters: ["attention", "working"],
+    });
+
+    expect(
+      parsePersistedState({
+        sidebarStatusFilters: ["working", "invalid-status", "has-pr"],
+      }).sidebarStatusFilters,
+    ).toEqual(["working", "has-pr"]);
   });
 });

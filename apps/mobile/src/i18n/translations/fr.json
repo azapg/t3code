@@ -5720,5 +5720,17 @@
   "f6cf1627f4acc5ef": "Visibilité du commentaire",
   "eb1fd384ad5919dd": "Note interne",
   "b45f0b467e9406d0": "Répondre au client",
-  "15e5597f8f93ce12": "{start} à {end}"
+  "15e5597f8f93ce12": "{start} à {end}",
+  "a74ba2b8adb4fccd": "Modifiez ou effacez les filtres actifs pour afficher plus de fils.",
+  "6f756ef74c2e64de": "Filtrer les fils par fournisseur",
+  "46aae4a2027332a1": "Tous les états",
+  "637072224e39c2a9": "Filtrer les fils par état",
+  "9de812ce7038cdc8": "Nécessite votre attention",
+  "d44cdaae9e2adeea": "En cours",
+  "8df34d4943f52ae5": "Non lu",
+  "274373ddefc63818": "Avec une pull request",
+  "a87995fdc303cbfa": "Fournisseur",
+  "c944ab4b126d5ed9": "Afficher les fils de tous les fournisseurs",
+  "53d5dc3df5309291": "État",
+  "f136990a6851acaf": "Afficher les fils dans tous les états"
 }

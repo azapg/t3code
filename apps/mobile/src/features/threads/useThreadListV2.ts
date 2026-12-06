@@ -6,6 +6,12 @@ import { keepMarked } from "../../i18n/messages";
 import { scopedProjectKey } from "../../lib/scopedEntities";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../../state/olderSettledShelf";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
+import type { ThreadListProvider } from "../../state/thread-list-environments";
+import type { ThreadListStatusFilter } from "../../persistence/mobile-preferences";
+import {
+  matchesMobileThreadStatusFilter,
+  resolveMobileThreadProviderFilterKey,
+} from "../home/home-list-filter-menu";
 import {
   buildThreadListV2Items,
   buildThreadListV2ListItems,
@@ -49,6 +55,14 @@ export function useThreadListV2(input: {
   readonly pendingTasks: ReadonlyArray<PendingNewTask>;
   readonly environmentId: EnvironmentId | null;
   readonly projectRefs: LayoutInput["projectRefs"];
+  readonly providerStatusFilter?: {
+    readonly providerKey: string | null;
+    readonly status: ThreadListStatusFilter | null;
+    readonly providersByEnvironmentId: ReadonlyMap<
+      EnvironmentId,
+      ReadonlyArray<ThreadListProvider>
+    >;
+  };
   readonly searchQuery: string;
   /** Threads that match the search by content, keyed like `threadSearchMatchKey`. */
   readonly searchMatches: ReadonlyMap<string, unknown>;
@@ -68,6 +82,24 @@ export function useThreadListV2(input: {
   readonly selectedThreadKey: string | null;
 }) {
   const { threads, workingShelfEnabled } = input;
+  const providerKey = input.providerStatusFilter?.providerKey ?? null;
+  const status = input.providerStatusFilter?.status ?? null;
+  const providers =
+    providerKey === null ? undefined : input.providerStatusFilter?.providersByEnvironmentId;
+  const statusNow = status === "attention" ? input.now : "";
+  const hasProviderStatusFilter = providerKey !== null || status !== null;
+  const filteredThreads = useMemo(
+    () =>
+      threads.filter(
+        (thread) =>
+          thread.archivedAt === null &&
+          (providerKey === null ||
+            (providers &&
+              resolveMobileThreadProviderFilterKey(thread, providers) === providerKey)) &&
+          (status === null || matchesMobileThreadStatusFilter(thread, status, statusNow)),
+      ),
+    [threads, providerKey, providers, status, statusNow],
+  );
   const layoutTime = useMemo(
     () => threadListV2LayoutTime({ threads, now: input.now, searchQuery: input.searchQuery }),
     [threads, input.now, input.searchQuery],
@@ -136,7 +168,7 @@ export function useThreadListV2(input: {
     () =>
       buildThreadListV2Items({
         pendingOrder: input.pendingOrder,
-        threads: threads.filter((thread) => thread.archivedAt === null),
+        threads: filteredThreads,
         environmentId: input.environmentId,
         projectRefs: input.projectRefs,
         searchQuery: input.searchQuery,
@@ -154,21 +186,25 @@ export function useThreadListV2(input: {
         settledShelfExpanded: input.settledShelfExpanded,
         selectedThreadKey: input.selectedThreadKey,
         isListedSettled: isListed,
-        unloadedSettledCount: unloadedCount(
-          threads.filter(
-            (thread) =>
-              thread.archivedAt === null &&
-              scopes.some(
-                (scope) =>
-                  scope.environmentId === thread.environmentId &&
-                  (scope.projectIds === null || scope.projectIds.includes(thread.projectId)),
+        unloadedSettledCount: hasProviderStatusFilter
+          ? 0
+          : unloadedCount(
+              threads.filter(
+                (thread) =>
+                  thread.archivedAt === null &&
+                  scopes.some(
+                    (scope) =>
+                      scope.environmentId === thread.environmentId &&
+                      (scope.projectIds === null || scope.projectIds.includes(thread.projectId)),
+                  ),
               ),
-          ),
-        ),
+            ),
       }),
     [
       input.pendingOrder,
       threads,
+      filteredThreads,
+      hasProviderStatusFilter,
       input.environmentId,
       input.projectRefs,
       input.searchQuery,
@@ -193,6 +229,7 @@ export function useThreadListV2(input: {
   useOlderSettledShelfGrowth(olderSettledShelf, layout.listedSettledThreads);
   const contentOnlyThreadKeys = useKeySet([...layout.contentOnlyThreadKeys].sort().join("\n"));
   const pendingTasks = useMemo(() => {
+    if (hasProviderStatusFilter) return [];
     const scopedProjectKeys =
       input.projectRefs == null
         ? null
@@ -209,7 +246,13 @@ export function useThreadListV2(input: {
           )) &&
         (searchQuery.length === 0 || pendingTask.title.toLocaleLowerCase().includes(searchQuery)),
     );
-  }, [input.projectRefs, input.searchQuery, input.pendingTasks, input.environmentId]);
+  }, [
+    hasProviderStatusFilter,
+    input.projectRefs,
+    input.searchQuery,
+    input.pendingTasks,
+    input.environmentId,
+  ]);
   const items = useMemo(
     () =>
       buildThreadListV2ListItems({

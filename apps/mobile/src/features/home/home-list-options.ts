@@ -4,7 +4,10 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { createContext, createElement, useContext, useState, type PropsWithChildren } from "react";
 
-import type { ThreadListFilters } from "../../persistence/mobile-preferences";
+import type {
+  ThreadListFilters,
+  ThreadListStatusFilter,
+} from "../../persistence/mobile-preferences";
 import { saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { HomeProjectSortOrder } from "./homeThreadList";
@@ -12,6 +15,8 @@ import type { HomeProjectSortOrder } from "./homeThreadList";
 export interface HomeListOptions {
   readonly selectedEnvironmentId: EnvironmentId | null;
   readonly selectedProjectKey: string | null;
+  readonly selectedProviderKey: string | null;
+  readonly selectedStatus: ThreadListStatusFilter | null;
   readonly projectSortOrder: HomeProjectSortOrder;
 }
 
@@ -23,6 +28,8 @@ function defaultHomeListOptions(filters?: ThreadListFilters): HomeListOptions {
   return {
     selectedEnvironmentId: filters?.environmentId ?? null,
     selectedProjectKey: filters?.projectKey ?? null,
+    selectedProviderKey: filters?.providerKey ?? null,
+    selectedStatus: filters?.status ?? null,
     projectSortOrder:
       DEFAULT_SIDEBAR_PROJECT_SORT_ORDER === "manual"
         ? "updated_at"
@@ -58,12 +65,16 @@ export function HomeListOptionsProvider({
     registry.set(optionsAtom, next);
     if (
       next.selectedEnvironmentId !== current.selectedEnvironmentId ||
-      next.selectedProjectKey !== current.selectedProjectKey
+      next.selectedProjectKey !== current.selectedProjectKey ||
+      next.selectedProviderKey !== current.selectedProviderKey ||
+      next.selectedStatus !== current.selectedStatus
     ) {
       void savePreferences({
         threadListFilters: {
           environmentId: next.selectedEnvironmentId,
           projectKey: next.selectedProjectKey,
+          providerKey: next.selectedProviderKey,
+          status: next.selectedStatus,
         },
       });
     }
@@ -99,6 +110,20 @@ export function useHomeListOptions(availableEnvironmentIds: ReadonlySet<Environm
   const setSelectedProjectKey = (value: string | null) => {
     updateOptions({ selectedProjectKey: value });
   };
+  const setSelectedProviderKey = (value: string | null) => {
+    updateOptions({ selectedProviderKey: value });
+  };
+  const setSelectedStatus = (value: ThreadListStatusFilter | null) => {
+    updateOptions({ selectedStatus: value });
+  };
+  const resetFilters = () => {
+    updateOptions({
+      selectedEnvironmentId: null,
+      selectedProjectKey: null,
+      selectedProviderKey: null,
+      selectedStatus: null,
+    });
+  };
   const setProjectSortOrder = (value: HomeProjectSortOrder) => {
     updateOptions({ projectSortOrder: value });
   };
@@ -106,6 +131,9 @@ export function useHomeListOptions(availableEnvironmentIds: ReadonlySet<Environm
     options: resolvedOptions,
     setSelectedEnvironmentId,
     setSelectedProjectKey,
+    setSelectedProviderKey,
+    setSelectedStatus,
+    resetFilters,
     setProjectSortOrder,
   } as const;
 }

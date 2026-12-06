@@ -4,6 +4,15 @@ import * as Schema from "effect/Schema";
 import { create } from "zustand";
 import { normalizeProjectPathForComparison } from "@t3tools/client-runtime/state/projects";
 
+export const SIDEBAR_STATUS_FILTERS = ["attention", "working", "unread", "has-pr"] as const;
+export type SidebarStatusFilter = (typeof SIDEBAR_STATUS_FILTERS)[number];
+
+const sidebarStatusFilterValues: ReadonlySet<string> = new Set(SIDEBAR_STATUS_FILTERS);
+
+function isSidebarStatusFilter(value: string): value is SidebarStatusFilter {
+  return sidebarStatusFilterValues.has(value);
+}
+
 export const PERSISTED_STATE_KEY = "t3code:ui-state:v1";
 const LEGACY_PERSISTED_STATE_KEYS = [
   "t3code:renderer-state:v8",
@@ -28,6 +37,9 @@ export interface PersistedUiState {
   defaultAdvertisedEndpointKey?: string | null;
   sidebarProjectScopeKey?: string | null;
   sidebarProjectScopeKeys?: string[];
+  sidebarEnvironmentFilterIds?: string[];
+  sidebarProviderFilterKeys?: string[];
+  sidebarStatusFilters?: string[];
   pullRequestMergeMethod?: string;
 }
 
@@ -35,6 +47,9 @@ export interface UiProjectState {
   projectExpandedById: Record<string, boolean>;
   projectOrder: string[];
   sidebarProjectScopeKeys: string[];
+  sidebarEnvironmentFilterIds: string[];
+  sidebarProviderFilterKeys: string[];
+  sidebarStatusFilters: SidebarStatusFilter[];
 }
 
 export interface UiThreadState {
@@ -56,6 +71,9 @@ const initialState: UiState = {
   projectExpandedById: {},
   projectOrder: [],
   sidebarProjectScopeKeys: [],
+  sidebarEnvironmentFilterIds: [],
+  sidebarProviderFilterKeys: [],
+  sidebarStatusFilters: [],
   threadLastVisitedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
@@ -78,6 +96,14 @@ function sanitizeStringArray(value: unknown): string[] {
       value.filter((entry): entry is string => typeof entry === "string" && entry.length > 0),
     ),
   ];
+}
+
+function sanitizeStatusFilters(value: unknown): SidebarStatusFilter[] {
+  return sanitizeStringArray(value).filter(isSidebarStatusFilter);
+}
+
+function sameStringList(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
 function sanitizeBooleanRecord(value: unknown): Record<string, boolean> {
@@ -144,6 +170,9 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     sidebarProjectScopeKeys: sanitizeStringArray(
       parsed.sidebarProjectScopeKeys ?? [parsed.sidebarProjectScopeKey],
     ),
+    sidebarEnvironmentFilterIds: sanitizeStringArray(parsed.sidebarEnvironmentFilterIds),
+    sidebarProviderFilterKeys: sanitizeStringArray(parsed.sidebarProviderFilterKeys),
+    sidebarStatusFilters: sanitizeStatusFilters(parsed.sidebarStatusFilters),
     pullRequestMergeMethod: isPullRequestMergeMethod(parsed.pullRequestMergeMethod)
       ? parsed.pullRequestMergeMethod
       : initialState.pullRequestMergeMethod,
@@ -185,6 +214,9 @@ export function persistState(state: UiState): void {
         threadLastVisitedAtById: state.threadLastVisitedAtById,
         defaultAdvertisedEndpointKey: state.defaultAdvertisedEndpointKey,
         sidebarProjectScopeKeys: state.sidebarProjectScopeKeys,
+        sidebarEnvironmentFilterIds: state.sidebarEnvironmentFilterIds,
+        sidebarProviderFilterKeys: state.sidebarProviderFilterKeys,
+        sidebarStatusFilters: state.sidebarStatusFilters,
         // Older clients read only this field.
         sidebarProjectScopeKey:
           state.sidebarProjectScopeKeys.length === 1
@@ -265,15 +297,69 @@ function setDefaultAdvertisedEndpointKey(state: UiState, key: string | null): Ui
 
 function setSidebarProjectScopeKeys(state: UiState, projectKeys: readonly string[]): UiState {
   const nextKeys = sanitizeStringArray(projectKeys);
-  if (
-    nextKeys.length === state.sidebarProjectScopeKeys.length &&
-    nextKeys.every((key, index) => key === state.sidebarProjectScopeKeys[index])
-  ) {
+  if (sameStringList(nextKeys, state.sidebarProjectScopeKeys)) {
     return state;
   }
   return {
     ...state,
     sidebarProjectScopeKeys: nextKeys,
+  };
+}
+
+function setSidebarEnvironmentFilterIds(
+  state: UiState,
+  environmentIds: readonly string[],
+): UiState {
+  const nextIds = sanitizeStringArray(environmentIds);
+  if (sameStringList(nextIds, state.sidebarEnvironmentFilterIds)) {
+    return state;
+  }
+  return {
+    ...state,
+    sidebarEnvironmentFilterIds: nextIds,
+  };
+}
+
+function setSidebarProviderFilterKeys(state: UiState, providerKeys: readonly string[]): UiState {
+  const nextKeys = sanitizeStringArray(providerKeys);
+  if (sameStringList(nextKeys, state.sidebarProviderFilterKeys)) {
+    return state;
+  }
+  return {
+    ...state,
+    sidebarProviderFilterKeys: nextKeys,
+  };
+}
+
+function setSidebarStatusFilters(
+  state: UiState,
+  statuses: readonly SidebarStatusFilter[],
+): UiState {
+  const nextStatuses = sanitizeStatusFilters(statuses);
+  if (sameStringList(nextStatuses, state.sidebarStatusFilters)) {
+    return state;
+  }
+  return {
+    ...state,
+    sidebarStatusFilters: nextStatuses,
+  };
+}
+
+function resetSidebarFilters(state: UiState): UiState {
+  if (
+    state.sidebarProjectScopeKeys.length === 0 &&
+    state.sidebarEnvironmentFilterIds.length === 0 &&
+    state.sidebarProviderFilterKeys.length === 0 &&
+    state.sidebarStatusFilters.length === 0
+  ) {
+    return state;
+  }
+  return {
+    ...state,
+    sidebarProjectScopeKeys: [],
+    sidebarEnvironmentFilterIds: [],
+    sidebarProviderFilterKeys: [],
+    sidebarStatusFilters: [],
   };
 }
 
@@ -365,6 +451,10 @@ interface UiStateStore extends UiState {
   markThreadUnread: (threadId: string, latestTurnCompletedAt: string | null | undefined) => void;
   setDefaultAdvertisedEndpointKey: (key: string | null) => void;
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
+  setSidebarEnvironmentFilterIds: (environmentIds: readonly string[]) => void;
+  setSidebarProviderFilterKeys: (providerKeys: readonly string[]) => void;
+  setSidebarStatusFilters: (statuses: readonly SidebarStatusFilter[]) => void;
+  resetSidebarFilters: () => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
   reorderProjects: (
@@ -384,6 +474,12 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     set((state) => setDefaultAdvertisedEndpointKey(state, key)),
   setSidebarProjectScopeKeys: (projectKeys) =>
     set((state) => setSidebarProjectScopeKeys(state, projectKeys)),
+  setSidebarEnvironmentFilterIds: (environmentIds) =>
+    set((state) => setSidebarEnvironmentFilterIds(state, environmentIds)),
+  setSidebarProviderFilterKeys: (providerKeys) =>
+    set((state) => setSidebarProviderFilterKeys(state, providerKeys)),
+  setSidebarStatusFilters: (statuses) => set((state) => setSidebarStatusFilters(state, statuses)),
+  resetSidebarFilters: () => set((state) => resetSidebarFilters(state)),
   setPullRequestMergeMethod: (method) => set((state) => setPullRequestMergeMethod(state, method)),
   setProjectExpanded: (projectIds, expanded) =>
     set((state) => setProjectExpanded(state, projectIds, expanded)),

@@ -34,6 +34,7 @@ import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadSelectionStore } from "../threadSelectionStore";
+import { useUiStateStore } from "../uiStateStore";
 import { readLocalApi } from "../localApi";
 import type { Project } from "../types";
 import Sidebar from "./Sidebar";
@@ -677,6 +678,7 @@ describe("sidebar settled pagination", () => {
           {
             scratchWorkspaceRoot: null,
             shellThreadFamilies: false,
+            environment: { capabilities: { projectPinning: true } },
           } as unknown as EnvironmentServerConfig,
         ],
       ]),
@@ -714,5 +716,80 @@ describe("sidebar settled pagination", () => {
     const loadedRows = screen.container.querySelectorAll("[data-thread-item]").length;
     await act(() => moreButton.click());
     expect(screen.container.querySelectorAll("[data-thread-item]")).toHaveLength(loadedRows);
+  });
+
+  it("filters threads by status through the filter menu and clears via active filter chips", async () => {
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => {
+      __setClientSettingsForTests(previousSettings);
+      useUiStateStore.getState().resetSidebarFilters();
+    });
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: false });
+    useUiStateStore.getState().resetSidebarFilters();
+
+    const activeProject = project("active");
+    const idleThread = makeThreadFixture({
+      environmentId: activeProject.environmentId,
+      projectId: activeProject.id,
+      id: ThreadId.make("idle-thread"),
+      title: "Idle thread",
+    });
+    const approvalThread = makeThreadFixture({
+      environmentId: activeProject.environmentId,
+      projectId: activeProject.id,
+      id: ThreadId.make("approval-thread"),
+      title: "Approval thread",
+      hasPendingApprovals: true,
+    });
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([idleThread, approvalThread]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: {
+        environmentId: activeProject.environmentId,
+        projectId: activeProject.id,
+      },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [
+          activeProject.environmentId,
+          {
+            scratchWorkspaceRoot: null,
+            shellThreadFamilies: false,
+            environment: { capabilities: { projectPinning: true } },
+          } as unknown as EnvironmentServerConfig,
+        ],
+      ]),
+    );
+
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+
+    expect(screen.container.querySelectorAll("[data-thread-item]")).toHaveLength(2);
+
+    await userEvent.click(screen.getByTestId("sidebar-filter-trigger"));
+    await userEvent.click(page.getByRole("menuitem", { name: /Status/ }));
+    await userEvent.click(page.getByRole("menuitemcheckbox", { name: /Needs attention/ }));
+
+    await expect.element(screen.getByTestId("sidebar-filter-count")).toHaveTextContent("1");
+    await expect.element(screen.getByTestId("sidebar-active-filter-chips")).toBeInTheDocument();
+    expect(screen.container.querySelectorAll("[data-thread-item]")).toHaveLength(1);
+
+    await userEvent.keyboard("{Escape}{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Remove Needs attention filter" }));
+
+    await expect.element(screen.getByTestId("sidebar-active-filter-chips")).not.toBeInTheDocument();
+    expect(screen.container.querySelectorAll("[data-thread-item]")).toHaveLength(2);
   });
 });
