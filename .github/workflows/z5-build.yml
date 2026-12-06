@@ -56,6 +56,7 @@ jobs:
           git -C upstream config core.longpaths true
           git -C upstream fetch --no-tags --depth=1 https://github.com/pingdotgg/t3code.git \
             "$UPSTREAM_SHA" ea96d22eeb340003703902f044aab2b32c633f9e
+          git -C upstream sparse-checkout set --no-cone '/*' '!/.repos/'
           git -C upstream checkout --detach "$UPSTREAM_SHA"
       - name: Apply Z5
         run: |
@@ -75,7 +76,7 @@ jobs:
           manager=$(node -p 'require("./package.json").packageManager')
           [[ "$manager" =~ ^pnpm@[0-9]+\.[0-9]+\.[0-9]+$ ]]
           npm install --global "$manager"
-          pnpm install --frozen-lockfile --filter @t3tools/web... --filter @t3tools/desktop... --filter t3...
+          pnpm install --frozen-lockfile --filter @t3tools/web... --filter @t3tools/desktop... --filter t3... --filter @t3tools/scripts...
       - name: Test model routing, scrolling and reasoning
         if: matrix.platform == 'linux'
         run: |
