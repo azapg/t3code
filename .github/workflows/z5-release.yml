@@ -1,0 +1,80 @@
+name: Z5 upstream releases
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish both installers for each successful channel
+        type: boolean
+        default: false
+  push:
+    branches: [z5-release-pipeline]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: z5-releases
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    if: github.repository == 'azapg/t3code'
+    runs-on: ubuntu-24.04
+    outputs:
+      releases: ${{ steps.releases.outputs.releases }}
+    steps:
+      - id: releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORK: ${{ github.repository }}
+          PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish == true }}
+        run: |
+          set -euo pipefail
+          upstream=pingdotgg/t3code
+          stable=$(gh api "repos/$upstream/releases/latest" --jq .tag_name)
+          nightly=$(gh api "repos/$upstream/releases?per_page=50" | jq -r '
+            [.[] | select(.prerelease and (.draft | not) and (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+-nightly\\.[0-9]{8}\\.[0-9]+$")))]
+            | max_by(.published_at).tag_name
+          ')
+          published='[]'
+          if [[ "$PUBLISH" == true ]]; then
+            published=$(gh api --paginate "repos/$FORK/releases?per_page=100" --slurp | jq -c '[.[][] | select(.draft | not) | .tag_name]')
+          fi
+          releases='[]'
+          for channel in stable nightly; do
+            tag="$stable"
+            pattern='^v[0-9]+\.[0-9]+\.[0-9]+$'
+            if [[ "$channel" == nightly ]]; then
+              tag="$nightly"
+              pattern='^v[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+$'
+            fi
+            [[ "$tag" =~ $pattern ]] || { echo "::error::Unexpected $channel release: $tag"; exit 1; }
+            if jq -e --arg tag "z5-$tag" 'index($tag) != null' <<< "$published" >/dev/null; then
+              continue
+            fi
+            sha=$(gh api "repos/$upstream/commits/$tag" --jq .sha)
+            [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+            releases=$(jq -c --arg channel "$channel" --arg tag "$tag" --arg sha "$sha" \
+              '. + [{channel: $channel, tag: $tag, sha: $sha}]' <<< "$releases")
+          done
+          echo "releases=$releases" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: discover
+    if: needs.discover.outputs.releases != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ${{ fromJSON(needs.discover.outputs.releases) }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/z5-build.yml
+    with:
+      channel: ${{ matrix.release.channel }}
+      tag: ${{ matrix.release.tag }}
+      sha: ${{ matrix.release.sha }}
+      publish: ${{ github.ref_name == github.event.repository.default_branch && (github.event_name == 'schedule' || inputs.publish == true) }}

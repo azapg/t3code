@@ -8,3 +8,6 @@ packages/source-control-github/schema/** linguist-generated
 packages/issue-tracker-linear/schema/** linguist-generated
 apps/server/schema/** linguist-generated
 **/*.graphql.ts linguist-generated
+
+# Unified diff context uses a leading space, including on blank lines.
+z5/*.patch whitespace=-blank-at-eol
