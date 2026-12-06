@@ -107,7 +107,32 @@ replace("apps/web/index.html", "T3 Code", "Z5")
 replace("apps/web/vite.config.ts", 'baseName: "T3 Code"', 'baseName: "Z5"')
 replace("apps/web/src/branding.ts", '?? "T3 Code"', '?? "Z5"')
 replace("apps/web/public/manifest.webmanifest", '"T3 Code"', '"Z5"')
-replace("apps/web/src/components/sidebar/SidebarChrome.tsx", 'aria-label="T3"', 'aria-label="Z5"')
+sidebar = "apps/web/src/components/sidebar/SidebarChrome.tsx"
+replace(sidebar, 'gt`T3 Code home`', 'gt`Z5 home`')
+replace(sidebar, "<SidebarBrandMark onBackdrop={false} />", "<SidebarBrandMark />")
+replace(sidebar, "<SidebarBrandMark onBackdrop={onBackdrop} />", "<SidebarBrandMark />")
+sidebar_file = Path(sidebar)
+sidebar_source = sidebar_file.read_text(encoding="utf-8")
+start = sidebar_source.index("function SidebarBrandMark(")
+end = sidebar_source.index("function SidebarUtilityItem(", start)
+sidebar_file.write_text(
+    sidebar_source[:start]
+    + 'function SidebarBrandMark() {\n'
+    '  return <T3Wordmark aria-label="Z5" className="h-[1cap] w-auto shrink-0" />;\n'
+    '}\n\n'
+    + sidebar_source[end:],
+    encoding="utf-8",
+)
+
+standalone = "apps/web/src/components/ui/standalone-page.tsx"
+replace(standalone, 'aria-label="T3 Code"', 'aria-label="Z5"')
+replace(
+    standalone,
+    '          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}\n'
+    '          <span className="text-lg font-medium tracking-tight">Code</span>\n',
+    "",
+)
+replace("apps/web/src/components/onboarding/WelcomePage.tsx", "Welcome to T3 Code", "Welcome to Z5")
 
 wordmark = Path("apps/web/src/components/T3Wordmark.tsx")
 source = wordmark.read_text(encoding="utf-8")
