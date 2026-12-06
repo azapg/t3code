@@ -81,6 +81,17 @@ replace(builder, '"T3 Tools <hello@t3.codes>"', '"Z5"')
 replace(builder, 'name: "T3 Code",', 'name: "Z5",')
 replace(builder, 'homepage: "https://t3.codes",', 'homepage: "https://github.com/azapg/t3code",')
 replace(builder, 'author: "T3 Tools",', 'author: "Z5 contributors",')
+
+# Upstream cross-builds Windows on Linux. A build on Windows has produced
+# 108 files, including the platform's native dependencies. Keep a finite
+# budget for that build and keep the existing native and WSL validations.
+replace(
+    builder,
+    'const fileLimit = input.fileLimit ?? WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT;',
+    'const hostPlatform = yield* HostProcess.Platform;\n'
+    '  const fileLimit = input.fileLimit ??\n'
+    '    (hostPlatform === "win32" ? 120 : WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT);',
+)
 replace(
     builder,
     "T3 Code is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
