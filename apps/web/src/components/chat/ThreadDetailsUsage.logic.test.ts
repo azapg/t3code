@@ -175,4 +175,41 @@ describe("resolveThreadHttpQuotas", () => {
     ).toEqual(["Work plan"]);
     expect(resolveThreadHttpQuotas(null, [source])).toEqual([]);
   });
+
+  it("hides Claude and GPT windows and simplifies Gemini labels for Antigravity HTTP quotas", () => {
+    const agyId = ProviderInstanceId.make("antigravity");
+    const agyProvider: ServerProvider = {
+      ...claudeInstance(unsupported),
+      instanceId: agyId,
+      driver: ProviderDriverKind.make("antigravity"),
+    };
+    const source: UsageLimitSourceSnapshot = {
+      id: UsageLimitSourceId.make("quota"),
+      kind: "http",
+      label: "Quota server",
+      checkedAt,
+      accounts: [],
+      quotaAccounts: [
+        {
+          id: "agy",
+          label: "Personal",
+          providerInstanceId: agyId,
+          windows: [
+            {
+              id: "3p-5h",
+              kind: "session",
+              label: "Claude & GPT (shared) · 5-hour",
+              usedPercent: 90,
+            },
+            { id: "gemini-weekly", kind: "weekly", label: "Gemini · Weekly", usedPercent: 20 },
+            { id: "gemini-5h", kind: "session", label: "Gemini · 5-hour", usedPercent: 40 },
+          ],
+        },
+      ],
+    };
+
+    expect(
+      resolveThreadHttpQuotas(agyId, [source], [agyProvider]).map((quota) => quota.window.label),
+    ).toEqual(["Session", "Weekly"]);
+  });
 });

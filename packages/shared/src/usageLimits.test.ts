@@ -11,8 +11,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   type LimitAccount,
+  displayGeminiUsageWindows,
   displayLimitWindows,
   cursorUsageWindowDetails,
+  collectHttpQuotaSources,
   collectProviderUsageLimits,
   hasProviderUsageLimits,
   sameUsageLimitCommandCoverage,
@@ -2079,5 +2081,230 @@ describe("ChatGPT sharing presentation", () => {
         auth: { status: "unauthenticated", subscriptionSharing: true },
       }),
     ).toBe(false);
+  });
+});
+
+describe("Gemini / Antigravity client usage limits", () => {
+  const antigravity = ProviderDriverKind.make("antigravity");
+  const checkedAt = "2026-09-03T11:55:00.000Z";
+
+  it("hides Claude and GPT windows and labels Gemini windows as Session and Weekly", () => {
+    const windows = [
+      {
+        id: "3p-weekly",
+        kind: "weekly" as const,
+        label: "Claude & GPT (shared) · Weekly",
+        usedPercent: 10,
+      },
+      {
+        id: "3p-5h",
+        kind: "session" as const,
+        label: "Claude & GPT (shared) · 5-hour",
+        usedPercent: 15,
+      },
+      {
+        id: "gemini-weekly",
+        kind: "weekly" as const,
+        label: "Gemini · Weekly",
+        usedPercent: 30,
+      },
+      {
+        id: "gemini-5h",
+        kind: "session" as const,
+        label: "Gemini · 5-hour",
+        usedPercent: 45,
+      },
+    ];
+
+    expect(displayGeminiUsageWindows(windows)).toEqual([
+      { id: "gemini-5h", kind: "session", label: "Session", usedPercent: 45 },
+      { id: "gemini-weekly", kind: "weekly", label: "Weekly", usedPercent: 30 },
+    ]);
+  });
+
+  it("maps fallback model windows to Session and Weekly while omitting Claude and GPT", () => {
+    const windows = [
+      {
+        id: "claude-quota",
+        kind: "other" as const,
+        label: "Claude · Reported quota",
+        usedPercent: 0,
+      },
+      { id: "claude-weekly", kind: "weekly" as const, label: "Claude · Weekly", usedPercent: 0 },
+      { id: "gpt-quota", kind: "other" as const, label: "GPT · Reported quota", usedPercent: 0 },
+      { id: "gpt-weekly", kind: "weekly" as const, label: "GPT · Weekly", usedPercent: 0 },
+      { id: "gemini-weekly", kind: "weekly" as const, label: "Gemini · Weekly", usedPercent: 25 },
+      {
+        id: "gemini-quota",
+        kind: "other" as const,
+        label: "Gemini · Reported quota",
+        usedPercent: 50,
+      },
+    ];
+
+    expect(displayGeminiUsageWindows(windows)).toEqual([
+      { id: "gemini-quota", kind: "other", label: "Session", usedPercent: 50 },
+      { id: "gemini-weekly", kind: "weekly", label: "Weekly", usedPercent: 25 },
+    ]);
+  });
+
+  it("keeps distinct Gemini sub-tier labels when Argon or Carbon buckets are also reported", () => {
+    const windows = [
+      {
+        id: "3p-5h",
+        kind: "session" as const,
+        label: "Claude & GPT (shared) · 5-hour",
+        usedPercent: 5,
+      },
+      {
+        id: "gemini-argon-wtu-weekly",
+        kind: "weekly" as const,
+        label: "Gemini Argon · Weekly",
+        usedPercent: 20,
+      },
+      {
+        id: "gemini-argon-5h",
+        kind: "session" as const,
+        label: "Gemini Argon · 5-hour",
+        usedPercent: 10,
+      },
+      { id: "gemini-weekly", kind: "weekly" as const, label: "Gemini · Weekly", usedPercent: 35 },
+      { id: "gemini-5h", kind: "session" as const, label: "Gemini · 5-hour", usedPercent: 40 },
+    ];
+
+    expect(displayGeminiUsageWindows(windows).map((entry) => entry.label)).toEqual([
+      "Session",
+      "Weekly",
+      "Gemini Argon · Session",
+      "Gemini Argon · Weekly",
+    ]);
+  });
+
+  it("normalizes pooled Antigravity accounts, /usage-limits reports, and HTTP quota sources", () => {
+    const agyProvider = provider({
+      driver: antigravity,
+      instanceId: ProviderInstanceId.make("antigravity"),
+      displayName: "Antigravity",
+      usageLimits: {
+        checkedAt,
+        windows: [
+          {
+            id: "3p-5h",
+            kind: "session",
+            label: "Claude & GPT (shared) · 5-hour",
+            usedPercent: 80,
+          },
+          {
+            id: "gemini-weekly",
+            kind: "weekly",
+            label: "Gemini · Weekly",
+            usedPercent: 20,
+          },
+          {
+            id: "gemini-5h",
+            kind: "session",
+            label: "Gemini · 5-hour",
+            usedPercent: 35,
+          },
+        ],
+      },
+    });
+    const presentations = new Map([
+      [
+        EnvironmentId.make("env-a"),
+        {
+          entry: { target: { label: "Laptop" } },
+          serverConfig: {
+            providers: [agyProvider],
+            usageLimitSources: [
+              {
+                id: UsageLimitSourceId.make("http-agy"),
+                kind: "http" as const,
+                label: "Quota proxy",
+                checkedAt,
+                accounts: [],
+                quotaAccounts: [
+                  {
+                    id: "agy-account",
+                    label: "My Antigravity",
+                    providerInstanceId: agyProvider.instanceId,
+                    windows: [
+                      {
+                        id: "3p-weekly",
+                        kind: "weekly" as const,
+                        label: "Claude & GPT (shared) · Weekly",
+                        usedPercent: 90,
+                      },
+                      {
+                        id: "gemini-weekly",
+                        kind: "weekly" as const,
+                        label: "Gemini · Weekly",
+                        usedPercent: 25,
+                      },
+                      {
+                        id: "gemini-5h",
+                        kind: "session" as const,
+                        label: "Gemini · 5-hour",
+                        usedPercent: 40,
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    ]);
+
+    const pools = collectLimitPools(collectLimitAccounts(presentations), now);
+    expect(pools).toHaveLength(1);
+    expect(
+      displayLimitWindows(pools[0]!).map((entry) => [entry.label, entry.remainingPercent]),
+    ).toEqual([
+      ["Session", 65],
+      ["Weekly", 80],
+    ]);
+
+    const report = collectProviderUsageLimits(agyProvider.instanceId, [agyProvider], [], now);
+    expect(report?.accounts[0]?.limits.windows.map((entry) => entry.label)).toEqual([
+      "Session",
+      "Weekly",
+    ]);
+
+    const httpSources = collectHttpQuotaSources(presentations);
+    expect(httpSources[0]?.quotaAccounts?.[0]?.windows.map((entry) => entry.label)).toEqual([
+      "Session",
+      "Weekly",
+    ]);
+  });
+
+  it("drops Antigravity accounts from pooled limits when only third-party windows were reported", () => {
+    const agyProvider = provider({
+      driver: antigravity,
+      instanceId: ProviderInstanceId.make("antigravity"),
+      usageLimits: {
+        checkedAt,
+        windows: [
+          {
+            id: "3p-5h",
+            kind: "session",
+            label: "Claude & GPT (shared) · 5-hour",
+            usedPercent: 50,
+          },
+        ],
+      },
+    });
+    const presentations = new Map([
+      [
+        EnvironmentId.make("env-a"),
+        {
+          entry: { target: { label: "Laptop" } },
+          serverConfig: { providers: [agyProvider] },
+        },
+      ],
+    ]);
+
+    expect(collectLimitAccounts(presentations)).toEqual([]);
   });
 });
