@@ -113,20 +113,28 @@ jobs:
           fi
           node scripts/build-desktop-artifact.ts --platform "$PLATFORM" --target "$TARGET" \
             --arch x64 --build-version "${UPSTREAM_TAG#v}" --output-dir release "${args[@]}"
-      - name: Launch the packaged desktop app
+      - name: Launch the Linux AppImage
+        if: matrix.platform == 'linux'
         run: |
           set -euo pipefail
-          if [[ "$PLATFORM" == linux ]]; then
-            chmod +x release/*.AppImage
-            appimage=("$PWD"/release/*.AppImage)
-            mkdir linux-payload
-            (cd linux-payload && "${appimage[0]}" --appimage-extract >/dev/null)
-            xvfb-run -a node scripts/smoke-desktop-app.ts --executable linux-payload/squashfs-root/t3code
-          else
-            app=(release/win-unpacked/Z5*.exe)
-            [[ ${#app[@]} -eq 1 && -f "${app[0]}" ]]
-            node scripts/smoke-desktop-app.ts --executable "${app[0]}"
-          fi
+          chmod +x release/*.AppImage
+          appimage=("$PWD"/release/*.AppImage)
+          mkdir linux-payload
+          (cd linux-payload && "${appimage[0]}" --appimage-extract >/dev/null)
+          xvfb-run -a node scripts/smoke-desktop-app.ts --executable linux-payload/squashfs-root/t3code
+      - name: Install and launch on Windows
+        if: matrix.platform == 'win'
+        shell: pwsh
+        run: |
+          $installers = @(Get-ChildItem release/Z5-*.exe -File)
+          if ($installers.Count -ne 1) { throw "Expected one Z5 installer" }
+          $destination = Join-Path $env:RUNNER_TEMP "z5-install"
+          $install = Start-Process -FilePath $installers[0].FullName -ArgumentList '/S', "/D=$destination" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Z5 installer exited with code $($install.ExitCode)" }
+          $apps = @(Get-ChildItem "$destination/Z5*.exe" -File)
+          if ($apps.Count -ne 1) { throw "Expected one installed Z5 executable" }
+          node scripts/smoke-desktop-app.ts --executable $apps[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Stage the tested installer and checksum
         run: |
           set -euo pipefail
