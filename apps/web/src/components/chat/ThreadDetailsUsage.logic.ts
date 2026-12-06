@@ -9,10 +9,12 @@ import {
   collectLimitAccounts,
   collectLimitPools,
   collectProviderUsageLimits,
+  displayClientHttpQuotaWindows,
   displayLimitWindows,
   hubRoutes,
   instanceHubs,
   type LimitPoolWindow,
+  normalizeClientUsageLimits,
 } from "@t3tools/shared/usageLimits";
 import { limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 
@@ -37,7 +39,9 @@ export function resolveThreadDetailsLimits(
   // a different login or workspace, so fall back to the instance's own snapshot.
   const own =
     report?.accounts.find((entry) => entry.instanceId === provider.instanceId)?.limits ??
-    provider.usageLimits;
+    (provider.usageLimits
+      ? normalizeClientUsageLimits(provider.driver, provider.usageLimits, provider)
+      : undefined);
   if (!own) return null;
   const hubs = instanceHubs(provider, sources);
   if (limitsNotice(own) === null || hubs.length === 0) return { kind: "instance", limits: own };
@@ -48,13 +52,14 @@ export function resolveThreadDetailsLimits(
 export function resolveThreadHttpQuotas(
   providerInstanceId: ProviderInstanceId | null,
   sources: UsageLimitSourceSnapshots,
+  providers: readonly ServerProvider[] = [],
 ) {
   if (providerInstanceId === null) return [];
   return sources.flatMap((source) =>
     source.kind === "http"
       ? (source.quotaAccounts ?? []).flatMap((account) =>
           account.providerInstanceId === providerInstanceId
-            ? account.windows.map((window) => ({
+            ? displayClientHttpQuotaWindows(account, providers).map((window) => ({
                 key: JSON.stringify([source.id, account.id, window.id]),
                 accountLabel: account.label,
                 window,

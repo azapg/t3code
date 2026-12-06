@@ -309,12 +309,19 @@ export interface LimitAccount {
 }
 
 export function collectHttpQuotaSources(presentations: Parameters<typeof collectLimitAccounts>[0]) {
-  return [...presentations].flatMap(([environmentId, presentation]) =>
-    (presentation.serverConfig?.usageLimitSources ?? []).flatMap((source) =>
-      source.kind === "http" && source.quotaAccounts?.length
+  return [...presentations].flatMap(([environmentId, presentation]) => {
+    const providers = presentation.serverConfig?.providers ?? [];
+    return (presentation.serverConfig?.usageLimitSources ?? []).flatMap((source) => {
+      if (source.kind !== "http" || !source.quotaAccounts?.length) return [];
+      const quotaAccounts = source.quotaAccounts.flatMap((account) => {
+        const windows = displayClientHttpQuotaWindows(account, providers);
+        return windows.length > 0 ? [{ ...account, windows }] : [];
+      });
+      return quotaAccounts.length > 0
         ? [
             {
               ...source,
+              quotaAccounts,
               key: `${environmentId}:${source.id}`,
               label:
                 presentations.size > 1
@@ -322,9 +329,9 @@ export function collectHttpQuotaSources(presentations: Parameters<typeof collect
                   : source.label,
             },
           ]
-        : [],
-    ),
-  );
+        : [];
+    });
+  });
 }
 
 export function collectLimitAccounts(presentations: LimitPresentations): readonly LimitAccount[] {
@@ -404,7 +411,9 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
   for (const [environmentId, presentation] of presentations) {
     const label = presentation.entry.target.label;
     for (const provider of providersWithLimits(presentation.serverConfig?.providers ?? [])) {
-      if (!provider.usageLimits || limitsNotice(provider.usageLimits) !== null) continue;
+      if (!provider.usageLimits) continue;
+      const limits = normalizeClientUsageLimits(provider.driver, provider.usageLimits, provider);
+      if (limitsNotice(limits) !== null) continue;
       merge(nativeRowKey(resolveKey, environmentId, provider), {
         key: `${environmentId}:${provider.instanceId}`,
         driver: provider.driver,
@@ -415,7 +424,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
         environments: [{ environmentId, label }],
         sourceLabel: null,
         redeem: { environmentId, input: { instanceId: provider.instanceId } },
-        limits: provider.usageLimits,
+        limits,
       });
     }
   }
@@ -426,7 +435,8 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
         ? `${presentation.entry.target.label} · ${source.label}`
         : source.label;
       for (const account of source.accounts) {
-        if (limitsNotice(account.usageLimits) !== null) continue;
+        const limits = normalizeClientUsageLimits(account.driver, account.usageLimits);
+        if (limitsNotice(limits) !== null) continue;
         const resolved = resolveKey(account);
         // A resolved account already has an identity; its public key must stay distinct from others'.
         const hub = resolved ? `${environmentId}:${source.id}` : hubIdentity(environmentId, source);
@@ -440,17 +450,17 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
           accentColor: undefined,
           environments: [],
           sourceLabel,
-          redeem: account.usageLimits.resetCredits?.nextCreditId
+          redeem: limits.resetCredits?.nextCreditId
             ? {
                 environmentId,
                 input: {
                   sourceId: source.id,
                   accountId: account.id,
-                  creditId: account.usageLimits.resetCredits.nextCreditId,
+                  creditId: limits.resetCredits.nextCreditId,
                 },
               }
             : null,
-          limits: account.usageLimits,
+          limits,
         });
       }
     }
@@ -542,7 +552,154 @@ function hasDuplicateCursorTotal(pool: LimitPool): boolean {
   );
 }
 
+const GEMINI_NAME_PATTERN = /(?:^|[^a-z0-9])(?:antigravity|gemini)(?:$|[^a-z0-9])/i;
+const THIRD_PARTY_WINDOW_ID = /^(?:3p|claude|gpt|openai|anthropic)(?:$|[-_:\s/])/i;
+const THIRD_PARTY_WINDOW_LABEL = /\b(?:claude|gpt)\b/i;
+const GEMINI_SUBTIER_WINDOW_ID = /^gemini-(?:argon|carbon)(?:$|[-_])/i;
+
+function isGeminiProvider(
+  driver: ServerProvider["driver"],
+  provider?: Pick<ServerProvider, "instanceId" | "displayName" | "continuation">,
+): boolean {
+  if (driver === "antigravity") return true;
+  if (driver !== "acpRegistry" || !provider) return false;
+  return (
+    provider.continuation?.groupKey === "acpRegistry:gemini" ||
+    GEMINI_NAME_PATTERN.test(provider.displayName ?? "") ||
+    GEMINI_NAME_PATTERN.test(provider.instanceId)
+  );
+}
+
+function isGeminiHttpQuotaAccount(
+  account: {
+    readonly id: string;
+    readonly label: string;
+    readonly providerInstanceId?: ProviderInstanceId | undefined;
+  },
+  providers: readonly ServerProvider[] | undefined,
+): boolean {
+  if (account.providerInstanceId) {
+    const matched = providers?.find(
+      (provider) => provider.instanceId === account.providerInstanceId,
+    );
+    if (matched) return isGeminiProvider(matched.driver, matched);
+    if (GEMINI_NAME_PATTERN.test(account.providerInstanceId)) return true;
+  }
+  return GEMINI_NAME_PATTERN.test(account.label) || GEMINI_NAME_PATTERN.test(account.id);
+}
+
+function isThirdPartyGeminiWindow(
+  window: Pick<ServerProviderUsageWindow, "id" | "label">,
+): boolean {
+  if (THIRD_PARTY_WINDOW_ID.test(window.id.trim())) return true;
+  return !GEMINI_NAME_PATTERN.test(window.label) && THIRD_PARTY_WINDOW_LABEL.test(window.label);
+}
+
+function geminiDisplayLabel(
+  window: Pick<ServerProviderUsageWindow, "id" | "kind" | "label">,
+  hasSessionWindow: boolean,
+): string {
+  const trimmed = window.label.trim();
+  const separator = trimmed.indexOf("·");
+  if (separator >= 0) {
+    const prefix = trimmed.slice(0, separator).trim();
+    const suffix = trimmed.slice(separator + 1).trim();
+    if (/^gemini$/i.test(prefix)) {
+      if (window.kind === "session") return "Session";
+      if (window.kind === "weekly") return "Weekly";
+      if (!hasSessionWindow && window.id === "gemini-quota") return "Session";
+      return suffix || trimmed;
+    }
+    if (window.kind === "session" && /^5-?h(?:our)?$/i.test(suffix)) {
+      return `${prefix} · Session`;
+    }
+    return trimmed;
+  }
+  if (!GEMINI_SUBTIER_WINDOW_ID.test(window.id.trim())) {
+    if (window.kind === "session") return "Session";
+    if (window.kind === "weekly") return "Weekly";
+    if (!hasSessionWindow && window.id === "gemini-quota") return "Session";
+  }
+  return trimmed;
+}
+
+function geminiWindowRank(
+  window: Pick<ServerProviderUsageWindow, "id" | "kind">,
+  hasSessionWindow: boolean,
+): number {
+  const isSubtier = GEMINI_SUBTIER_WINDOW_ID.test(window.id.trim()) ? 1 : 0;
+  const kindRank =
+    !hasSessionWindow && window.id === "gemini-quota"
+      ? WINDOW_KIND_ORDER.session
+      : WINDOW_KIND_ORDER[window.kind];
+  return isSubtier * 10 + kindRank;
+}
+
+export function displayGeminiUsageWindows<
+  W extends Pick<ServerProviderUsageWindow, "id" | "kind" | "label">,
+>(windows: readonly W[]): readonly W[] {
+  const kept = windows.filter((window) => !isThirdPartyGeminiWindow(window));
+  const hasSessionWindow = kept.some(
+    (window) => window.kind === "session" && !GEMINI_SUBTIER_WINDOW_ID.test(window.id.trim()),
+  );
+  return kept
+    .map((window) => ({
+      ...window,
+      label: geminiDisplayLabel(window, hasSessionWindow),
+    }))
+    .sort(
+      (left, right) =>
+        geminiWindowRank(left, hasSessionWindow) - geminiWindowRank(right, hasSessionWindow),
+    );
+}
+
+export function normalizeClientUsageLimits(
+  driver: ServerProvider["driver"],
+  limits: ServerProviderUsageLimits,
+  provider?: Pick<ServerProvider, "instanceId" | "displayName" | "continuation">,
+): ServerProviderUsageLimits {
+  if (!isGeminiProvider(driver, provider)) return limits;
+  return {
+    ...limits,
+    windows: displayGeminiUsageWindows(limits.windows),
+  };
+}
+
+export function displayClientHttpQuotaWindows<
+  W extends Pick<ServerProviderUsageWindow, "id" | "kind" | "label">,
+>(
+  account: {
+    readonly id: string;
+    readonly label: string;
+    readonly providerInstanceId?: ProviderInstanceId | undefined;
+    readonly windows: readonly W[];
+  },
+  providers?: readonly ServerProvider[],
+): readonly W[] {
+  return isGeminiHttpQuotaAccount(account, providers)
+    ? displayGeminiUsageWindows(account.windows)
+    : account.windows;
+}
+
 export function displayLimitWindows(pool: LimitPool) {
+  if (
+    pool.driver === "antigravity" ||
+    (pool.accounts.length > 0 &&
+      pool.accounts.every(
+        (account) =>
+          account.driver === "antigravity" ||
+          (account.driver === "acpRegistry" &&
+            GEMINI_NAME_PATTERN.test(account.displayName ?? account.key)),
+      ))
+  ) {
+    const hasSessionWindow = pool.windows.some(
+      (window) => window.kind === "session" && !GEMINI_SUBTIER_WINDOW_ID.test(window.id.trim()),
+    );
+    return [...pool.windows].sort(
+      (left, right) =>
+        geminiWindowRank(left, hasSessionWindow) - geminiWindowRank(right, hasSessionWindow),
+    );
+  }
   if (pool.driver !== "cursor") return pool.windows;
   const hasAuto = pool.windows.some((window) => window.id === "autoPercentUsed");
   const hasApi = pool.windows.some((window) => window.id === "apiPercentUsed");
@@ -981,7 +1138,10 @@ export function collectProviderUsageLimits(
     if (!drivers.has(provider.driver) || !provider.usageLimits) continue;
     const accountKey = resolveKey(nativeReport(provider));
     if (routedKeys && (accountKey === null || !routedKeys.has(accountKey))) continue;
-    const snapshot = { provider, limits: provider.usageLimits };
+    const snapshot = {
+      provider,
+      limits: normalizeClientUsageLimits(provider.driver, provider.usageLimits, provider),
+    };
     const key = accountKey ?? `instance:${provider.instanceId}`;
     const previous = nativeByAccount.get(key);
     const previousUsable = previous ? limitsNotice(previous.usage.limits) === null : false;
@@ -1081,7 +1241,7 @@ export function collectProviderUsageLimits(
           : {}),
         ...(account.plan ? { plan: account.plan } : {}),
         ...(account.email ? { email: account.email } : {}),
-        limits: account.usageLimits,
+        limits: normalizeClientUsageLimits(account.driver, account.usageLimits),
       });
     }
     if (source.error && (matching.length > 0 || source.accounts.length === 0)) {

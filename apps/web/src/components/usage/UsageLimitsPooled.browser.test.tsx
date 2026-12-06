@@ -103,3 +103,64 @@ describe("UsageLimitsPooled next refill", () => {
     await expect.element(screen.getByText(/^↻ \+\d+%$/)).not.toBeInTheDocument();
   });
 });
+
+describe("UsageLimitsPooled Antigravity Gemini view", () => {
+  it("hides Claude & GPT windows and shows only Session and Weekly for Gemini", async () => {
+    const antigravity: ServerProvider = {
+      ...managedChatGpt("antigravity", "Antigravity"),
+      driver: ProviderDriverKind.make("antigravity"),
+      usageLimits: {
+        checkedAt,
+        windows: [
+          {
+            id: "3p-5h",
+            label: "Claude & GPT (shared) · 5-hour",
+            kind: "session",
+            usedPercent: 85,
+            resetsAt: "2026-10-25T19:00:00.000Z",
+          },
+          {
+            id: "3p-weekly",
+            label: "Claude & GPT (shared) · Weekly",
+            kind: "weekly",
+            usedPercent: 70,
+            resetsAt: "2026-10-30T16:00:00.000Z",
+          },
+          {
+            id: "gemini-weekly",
+            label: "Gemini · Weekly",
+            kind: "weekly",
+            usedPercent: 25,
+            resetsAt: "2026-10-30T16:00:00.000Z",
+          },
+          {
+            id: "gemini-5h",
+            label: "Gemini · 5-hour",
+            kind: "session",
+            usedPercent: 40,
+            resetsAt: "2026-10-25T19:00:00.000Z",
+          },
+        ],
+      },
+    };
+    const presentations = new Map([
+      [
+        EnvironmentId.make("desk"),
+        {
+          entry: { target: { label: "Desk" } },
+          serverConfig: { providers: [antigravity] },
+        },
+      ],
+    ]);
+    await using screen = await render(
+      <UsageLimitsPooled presentations={presentations} now={Date.parse(checkedAt)} />,
+    );
+
+    await expect.element(screen.getByText("Session", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Weekly", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("60%").first()).toBeVisible();
+    await expect.element(screen.getByText("75%").first()).toBeVisible();
+    await expect.element(screen.getByText(/Claude & GPT/)).not.toBeInTheDocument();
+    await expect.element(screen.getByText(/Gemini ·/)).not.toBeInTheDocument();
+  });
+});
