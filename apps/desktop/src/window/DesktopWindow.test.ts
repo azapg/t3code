@@ -47,7 +47,11 @@ import * as ElectronMenu from "../electron/ElectronMenu.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
-import { SNAP_SHOT_EVENT_CHANNEL } from "../ipc/channels.ts";
+import {
+  SNAP_SHOT_EVENT_CHANNEL,
+  WINDOW_FULLSCREEN_STATE_CHANNEL,
+  WINDOW_MAXIMIZED_STATE_CHANNEL,
+} from "../ipc/channels.ts";
 import * as DesktopServerExposure from "../backend/DesktopServerExposure.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
 import {
@@ -1848,5 +1852,56 @@ describe("DesktopWindow", () => {
         assert.equal(onReveal.mock.calls.length, 0);
       }).pipe(Effect.provide(layer));
     }),
+  );
+
+  it.effect(
+    "omits titleBarOverlay on Linux while keeping Windows overlay and macOS hiddenInset",
+    () =>
+      Effect.gen(function* () {
+        const createForPlatform = (platform: NodeJS.Platform) =>
+          Effect.gen(function* () {
+            const createdWindowOptions: Electron.BrowserWindowConstructorOptions[] = [];
+            const fakeWindow = makeFakeBrowserWindow();
+            const createCount = yield* Ref.make(0);
+            const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(
+              Option.none(),
+            );
+            const layer = layerTest({
+              window: fakeWindow.window,
+              createCount,
+              mainWindow,
+              createdWindowOptions,
+              platform,
+            });
+            yield* Effect.gen(function* () {
+              const desktopWindow = yield* DesktopWindow.DesktopWindow;
+              yield* desktopWindow.createMain;
+            }).pipe(Effect.provide(layer));
+            return { options: createdWindowOptions[0]!, fakeWindow };
+          });
+
+        const linux = yield* createForPlatform("linux");
+        assert.equal(linux.options.titleBarStyle, "hidden");
+        assert.isUndefined(linux.options.titleBarOverlay);
+
+        linux.fakeWindow.windowListeners.get("maximize")?.();
+        linux.fakeWindow.windowListeners.get("unmaximize")?.();
+        linux.fakeWindow.windowListeners.get("enter-full-screen")?.();
+        linux.fakeWindow.windowListeners.get("leave-full-screen")?.();
+        assert.deepEqual(linux.fakeWindow.send.mock.calls, [
+          [WINDOW_MAXIMIZED_STATE_CHANNEL, true],
+          [WINDOW_MAXIMIZED_STATE_CHANNEL, false],
+          [WINDOW_FULLSCREEN_STATE_CHANNEL, true],
+          [WINDOW_FULLSCREEN_STATE_CHANNEL, false],
+        ]);
+
+        const win32 = yield* createForPlatform("win32");
+        assert.equal(win32.options.titleBarStyle, "hidden");
+        assert.isObject(win32.options.titleBarOverlay);
+
+        const darwin = yield* createForPlatform("darwin");
+        assert.equal(darwin.options.titleBarStyle, "hiddenInset");
+        assert.isUndefined(darwin.options.titleBarOverlay);
+      }),
   );
 });

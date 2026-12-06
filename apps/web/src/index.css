@@ -4,8 +4,9 @@
 
 @custom-variant dark (&:is(.dark, .dark *));
 @custom-variant light (&:not(.dark, .dark *));
-/* Window Controls Overlay: active when Electron exposes native titlebar control geometry. */
-@custom-variant wco (&:is(.wco, .wco *));
+/* Window Controls Overlay: active when Electron exposes native titlebar control geometry
+   or renders custom Linux window controls on the right side of the titlebar. */
+@custom-variant wco (&:is(.wco, .wco *, .desktop-window-controls-right, .desktop-window-controls-right *));
 
 /* Secondary hovering pointers reveal sidebar actions on touch-primary devices. */
 @custom-variant any-hover {
@@ -1516,12 +1517,37 @@ html[data-theme-id] [data-chat-header] [data-toolbar-control] {
    the panel opens. They only take the themed foreground; hover and pressed
    keep the base ghost accent. The tooltip trigger's data-slot wins over the
    toggle's when the trigger renders the toggle, so match both. */
+/* Match the header panel toggles' 80% foreground icon tone at rest, keeping close red on hover. */
+[data-linux-window-controls] [data-slot="button"],
+[data-linux-window-controls] [data-slot="tooltip-trigger"] {
+  --control-icon-color: color-mix(in srgb, var(--contrast-foreground) 80%, transparent);
+  color: color-mix(in srgb, var(--contrast-foreground) 80%, transparent);
+}
+
+[data-linux-window-controls] [data-slot="button"]:hover,
+[data-linux-window-controls] [data-slot="tooltip-trigger"]:hover {
+  --control-icon-color: var(--contrast-foreground);
+  color: var(--contrast-foreground);
+}
+
+[data-linux-window-controls] [data-window-control="close"]:hover {
+  --control-icon-color: var(--destructive);
+  color: var(--destructive);
+}
+
 html[data-theme-id] [data-panel-layout-controls] [data-slot="toggle"],
 html[data-theme-id] [data-panel-layout-controls] [data-slot="tooltip-trigger"],
 html[data-theme-id] [data-workspace-titlebar-controls] [data-slot="toggle"],
-html[data-theme-id] [data-workspace-titlebar-controls] [data-slot="tooltip-trigger"] {
+html[data-theme-id] [data-workspace-titlebar-controls] [data-slot="tooltip-trigger"],
+html[data-theme-id] [data-linux-window-controls] [data-slot="button"],
+html[data-theme-id] [data-linux-window-controls] [data-slot="tooltip-trigger"] {
   --control-icon-color: var(--contrast-toolbar-foreground);
   color: var(--contrast-toolbar-foreground);
+}
+
+html[data-theme-id] [data-linux-window-controls] [data-window-control="close"]:hover {
+  --control-icon-color: var(--destructive);
+  color: var(--destructive);
 }
 
 html[data-theme-id] [data-panel-layout-controls] [data-slot="toggle"]:disabled,

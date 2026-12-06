@@ -6,6 +6,8 @@ import {
   DesktopEnvironmentBootstrapSchema,
   DesktopMediaReadSchema,
   DesktopThemeSchema,
+  DesktopWindowControlActionSchema,
+  DesktopWindowControlsLayoutSchema,
   EDITORS,
   EditorId,
   PickedThemeFileSchema,
@@ -35,6 +37,7 @@ import * as DesktopLocalEnvironmentAuth from "../../backend/DesktopLocalEnvironm
 import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
 import * as DesktopManagedPolicy from "../../app/DesktopManagedPolicy.ts";
 import * as DesktopPrimaryPaste from "../../app/DesktopPrimaryPaste.ts";
+import * as DesktopWindowControlsLayout from "../../app/DesktopWindowControlsLayout.ts";
 import * as DesktopAppSettings from "../../settings/DesktopAppSettings.ts";
 import * as DesktopShellEnvironment from "../../shell/DesktopShellEnvironment.ts";
 import * as DesktopWslBackend from "../../wsl/DesktopWslBackend.ts";
@@ -158,6 +161,54 @@ export const getWindowFullscreenState = DesktopIpc.makeSyncIpcMethod({
     const electronWindow = yield* ElectronWindow.ElectronWindow;
     const window = yield* electronWindow.currentMainOrFirst;
     return Option.isSome(window) && window.value.isFullScreen();
+  }),
+});
+
+export const getWindowControlsLayout = DesktopIpc.makeSyncIpcMethod({
+  channel: IpcChannels.GET_WINDOW_CONTROLS_LAYOUT_CHANNEL,
+  result: Schema.NullOr(DesktopWindowControlsLayoutSchema),
+  handler: Effect.fn("desktop.ipc.window.getWindowControlsLayout")(function* () {
+    const controlsLayout = yield* DesktopWindowControlsLayout.DesktopWindowControlsLayout;
+    return controlsLayout.layout;
+  }),
+});
+
+export const getWindowMaximizedState = DesktopIpc.makeSyncIpcMethod({
+  channel: IpcChannels.GET_WINDOW_MAXIMIZED_STATE_CHANNEL,
+  result: Schema.Boolean,
+  handler: Effect.fn("desktop.ipc.window.getWindowMaximizedState")(function* () {
+    const electronWindow = yield* ElectronWindow.ElectronWindow;
+    const window = yield* electronWindow.currentMainOrFirst;
+    return Option.isSome(window) && !window.value.isDestroyed() && window.value.isMaximized();
+  }),
+});
+
+export const performWindowControlAction = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.PERFORM_WINDOW_CONTROL_ACTION_CHANNEL,
+  payload: DesktopWindowControlActionSchema,
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.window.performWindowControlAction")(function* (action, event) {
+    const electronWindow = yield* ElectronWindow.ElectronWindow;
+    const window = yield* electronWindow.main;
+    if (
+      event === undefined ||
+      Option.isNone(window) ||
+      window.value.isDestroyed() ||
+      window.value.webContents.id !== event.sender.id
+    ) {
+      return;
+    }
+    if (action === "minimize") {
+      window.value.minimize();
+    } else if (action === "toggle-maximize") {
+      if (window.value.isMaximized()) {
+        window.value.unmaximize();
+      } else {
+        window.value.maximize();
+      }
+    } else {
+      window.value.close();
+    }
   }),
 });
 
