@@ -42,23 +42,25 @@ jobs:
       T3CODE_WEB_SOURCEMAP: "false"
       VITE_RELEASE_CHANNEL: ${{ inputs.channel }}
     steps:
-      - name: Checkout Z5
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-          path: fork
-      - name: Checkout the published upstream commit
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          repository: pingdotgg/t3code
-          ref: ${{ inputs.sha }}
-          persist-credentials: false
-          path: upstream
+      - name: Check out the exact build inputs
+        working-directory: .
+        run: |
+          set -euo pipefail
+          git init fork
+          git -C fork config core.autocrlf false
+          git -C fork sparse-checkout set z5
+          git -C fork fetch --no-tags --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git -C fork checkout --detach FETCH_HEAD
+          git init upstream
+          git -C upstream config core.autocrlf false
+          git -C upstream config core.longpaths true
+          git -C upstream fetch --no-tags --depth=1 https://github.com/pingdotgg/t3code.git \
+            "$UPSTREAM_SHA" ea96d22eeb340003703902f044aab2b32c633f9e
+          git -C upstream checkout --detach "$UPSTREAM_SHA"
       - name: Apply Z5
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$UPSTREAM_SHA"
-          git fetch --no-tags --depth=1 https://github.com/pingdotgg/t3code.git ea96d22eeb340003703902f044aab2b32c633f9e
           git apply --3way ../fork/z5/picker.patch
           python ../fork/z5/brand.py
           cp ../fork/z5/ModelPicker.browser.test.tsx apps/web/src/components/chat/Z5ModelPicker.browser.test.tsx
@@ -81,7 +83,8 @@ jobs:
           pnpm --dir apps/web exec playwright install --with-deps --only-shell chromium
           (cd apps/web && ../../node_modules/.bin/vp test run --project browser \
             src/components/chat/Z5ModelPicker.browser.test.tsx \
-            src/components/chat/ComposerModelEffort.browser.test.tsx)
+            src/components/chat/ComposerModelEffort.browser.test.tsx \
+            src/components/chat/ProviderModelPicker.composition.browser.test.tsx)
       - name: Install native Linux build dependencies
         if: matrix.platform == 'linux'
         run: |
