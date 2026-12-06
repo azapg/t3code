@@ -58,25 +58,25 @@ export interface SidebarEnvironmentFilterChoice {
 const STATUS_FILTER_META: Record<
   SidebarStatusFilter,
   {
-    readonly label: string;
+    readonly label: Parameters<ReturnType<typeof useMessages>>[0];
     readonly dotClass?: string;
     readonly isPr?: boolean;
   }
 > = {
   attention: {
-    label: msg("Needs attention", { $context: "sidebar thread status filter" }),
+    label: msg({ context: "sidebar thread status filter" })`Needs attention`,
     dotClass: "bg-amber-500 dark:bg-amber-300/90",
   },
   working: {
-    label: msg("Working", { $context: "sidebar thread status filter" }),
+    label: msg({ context: "sidebar thread status filter" })`Working`,
     dotClass: "bg-sky-500 dark:bg-sky-300/90",
   },
   unread: {
-    label: msg("Unread", { $context: "sidebar thread status filter" }),
+    label: msg({ context: "sidebar thread status filter" })`Unread`,
     dotClass: "bg-emerald-500 dark:bg-emerald-300/90",
   },
   "has-pr": {
-    label: msg("Has PR", { $context: "sidebar thread status filter" }),
+    label: msg({ context: "sidebar thread status filter" })`Has PR`,
     isPr: true,
   },
 };
@@ -168,28 +168,28 @@ export function SidebarFilterMenu(props: SidebarFilterMenuProps) {
 
   const projectSummary =
     selectedProjects.length === 0
-      ? gt("All", { $context: "sidebar filter value" })
+      ? gt({ context: "sidebar filter value" })`All`
       : selectedProjects.length === 1
         ? selectedProjects[0]!.displayName
-        : gt("{count} selected", { count: selectedProjects.length });
+        : gt`${{ count: selectedProjects.length }} selected`;
   const environmentSummary =
     selectedEnvironments.length === 0
-      ? gt("All", { $context: "sidebar filter value" })
+      ? gt({ context: "sidebar filter value" })`All`
       : selectedEnvironments.length === 1
         ? selectedEnvironments[0]!.label
-        : gt("{count} selected", { count: selectedEnvironments.length });
+        : gt`${{ count: selectedEnvironments.length }} selected`;
   const providerSummary =
     selectedProviders.length === 0
-      ? gt("All", { $context: "sidebar filter value" })
+      ? gt({ context: "sidebar filter value" })`All`
       : selectedProviders.length === 1
         ? selectedProviders[0]!.displayName
-        : gt("{count} selected", { count: selectedProviders.length });
+        : gt`${{ count: selectedProviders.length }} selected`;
   const statusSummary =
     props.selectedStatuses.length === 0
-      ? gt("Any", { $context: "sidebar status filter value" })
+      ? gt({ context: "sidebar status filter value" })`Any`
       : props.selectedStatuses.length === 1
         ? resolve(STATUS_FILTER_META[props.selectedStatuses[0]!].label)
-        : gt("{count} selected", { count: props.selectedStatuses.length });
+        : gt`${{ count: props.selectedStatuses.length }} selected`;
 
   const normalizedQuery = projectQuery.trim().toLowerCase();
   const visibleProjects =
@@ -200,7 +200,7 @@ export function SidebarFilterMenu(props: SidebarFilterMenuProps) {
         );
 
   const triggerLabel =
-    activeCount > 0 ? gt("Filters ({count})", { count: activeCount }) : gt("Filter threads");
+    activeCount > 0 ? gt`Filters (${{ count: activeCount }})` : gt`Filter threads`;
   const openProjectSettings = (project: SidebarProjectSnapshot) => {
     setOpen(false);
     setProjectQuery("");
@@ -255,8 +255,8 @@ export function SidebarFilterMenu(props: SidebarFilterMenuProps) {
                     autoFocus
                     value={projectQuery}
                     onChange={(event) => setProjectQuery(event.currentTarget.value)}
-                    placeholder={gt("Search projects...")}
-                    aria-label={gt("Search projects")}
+                    placeholder={gt`Search projects...`}
+                    aria-label={gt`Search projects`}
                   />
                   {normalizedQuery.length === 0 ? (
                     <>
@@ -345,9 +345,7 @@ export function SidebarFilterMenu(props: SidebarFilterMenuProps) {
                                   variant="ghost-muted"
                                   tabIndex={-1}
                                   aria-hidden="true"
-                                  title={gt("Project settings for {project}", {
-                                    project: project.displayName,
-                                  })}
+                                  title={gt`Project settings for ${{ project: project.displayName }}`}
                                   onPointerDown={(event) => event.stopPropagation()}
                                   onClick={(event) => {
                                     event.stopPropagation();
@@ -608,7 +606,7 @@ export function SidebarActiveFilterChips(props: {
           <Button
             size="icon-tiny"
             variant="ghost-muted"
-            aria-label={gt("Remove {filter} filter", { filter: project.displayName })}
+            aria-label={gt`Remove ${{ filter: project.displayName }} filter`}
             onClick={() => props.onRemoveProject(project.projectKey)}
           >
             <XIcon />
@@ -629,7 +627,7 @@ export function SidebarActiveFilterChips(props: {
           <Button
             size="icon-tiny"
             variant="ghost-muted"
-            aria-label={gt("Remove {filter} filter", { filter: environment.label })}
+            aria-label={gt`Remove ${{ filter: environment.label }} filter`}
             onClick={() => props.onRemoveEnvironment(environment.environmentId)}
           >
             <XIcon />
@@ -659,7 +657,7 @@ export function SidebarActiveFilterChips(props: {
           <Button
             size="icon-tiny"
             variant="ghost-muted"
-            aria-label={gt("Remove {filter} filter", { filter: provider.displayName })}
+            aria-label={gt`Remove ${{ filter: provider.displayName }} filter`}
             onClick={() => props.onRemoveProvider(provider.key)}
           >
             <XIcon />
@@ -678,7 +676,7 @@ export function SidebarActiveFilterChips(props: {
             <Button
               size="icon-tiny"
               variant="ghost-muted"
-              aria-label={gt("Remove {filter} filter", { filter: label })}
+              aria-label={gt`Remove ${{ filter: label }} filter`}
               onClick={() => props.onRemoveStatus(status)}
             >
               <XIcon />
@@ -689,7 +687,7 @@ export function SidebarActiveFilterChips(props: {
       <Button
         size="micro"
         variant="ghost-muted"
-        aria-label={gt("Clear all filters")}
+        aria-label={gt`Clear all filters`}
         onClick={props.onResetAll}
       >
         <T context="clear active filters">Clear</T>

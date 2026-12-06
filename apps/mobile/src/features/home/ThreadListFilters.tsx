@@ -110,13 +110,13 @@ export function ThreadListFilters(props: {
       />
       {props.providers.length > 0 ? (
         <ListFilterMenu
-          label={selectedProvider?.label ?? gt("All providers")}
-          accessibilityLabel={gt("Filter threads by provider")}
+          label={selectedProvider?.label ?? gt`All providers`}
+          accessibilityLabel={gt`Filter threads by provider`}
           active={selectedProvider !== undefined}
           actions={[
             {
               id: "all",
-              title: gt("All providers"),
+              title: gt`All providers`,
               state: props.selectedProviderKey === null ? "on" : "off",
             },
             ...props.providers.map((provider) => ({
@@ -138,13 +138,13 @@ export function ThreadListFilters(props: {
         />
       ) : null}
       <ListFilterMenu
-        label={selectedStatusOption ? resolve(selectedStatusOption.label) : gt("Any status")}
-        accessibilityLabel={gt("Filter threads by status")}
+        label={selectedStatusOption ? resolve(selectedStatusOption.label) : gt`Any status`}
+        accessibilityLabel={gt`Filter threads by status`}
         active={selectedStatusOption !== undefined}
         actions={[
           {
             id: "all",
-            title: gt("Any status"),
+            title: gt`Any status`,
             state: props.selectedStatus === null ? "on" : "off",
           },
           ...HOME_LIST_STATUS_FILTERS.map((status) => ({

@@ -902,8 +902,8 @@ export function HomeScreen(props: HomeScreenProps) {
       />
     ) : props.selectedProviderKey !== null || props.selectedStatus !== null ? (
       <EmptyState
-        title={gt("No matching threads")}
-        detail={gt("Change or clear your active filters to see more threads.")}
+        title={gt`No matching threads`}
+        detail={gt`Change or clear your active filters to see more threads.`}
         variant={Platform.OS === "android" ? "plain" : undefined}
       />
     ) : v2ScopedProjectGroup !== null ? (

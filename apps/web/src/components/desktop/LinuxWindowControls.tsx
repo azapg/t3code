@@ -112,7 +112,7 @@ function WindowControlGroup({
 
   return (
     <div
-      aria-label={gt("Window controls")}
+      aria-label={gt`Window controls`}
       className={
         side === "left"
           ? "fixed top-[var(--workspace-controls-top)] left-[calc(env(safe-area-inset-left)+0.75rem)] z-[65] flex h-[var(--workspace-topbar-height)] items-center gap-1 [-webkit-app-region:no-drag]"
@@ -124,7 +124,7 @@ function WindowControlGroup({
     >
       {buttons.map((button) => {
         if (button === "minimize") {
-          const label = gt("Minimize", { $context: "window control button" });
+          const label = gt({ context: "window control button" })`Minimize`;
           return (
             <SharedTooltipTrigger
               key={button}
@@ -148,8 +148,8 @@ function WindowControlGroup({
 
         if (button === "maximize") {
           const label = isMaximized
-            ? gt("Restore", { $context: "window control button, unmaximize window" })
-            : gt("Maximize", { $context: "window control button" });
+            ? gt({ context: "window control button, unmaximize window" })`Restore`
+            : gt({ context: "window control button" })`Maximize`;
           return (
             <SharedTooltipTrigger
               key={button}
@@ -171,7 +171,7 @@ function WindowControlGroup({
           );
         }
 
-        const label = gt("Close", { $context: "window control button, closes the window" });
+        const label = gt({ context: "window control button, closes the window" })`Close`;
         return (
           <SharedTooltipTrigger
             key={button}

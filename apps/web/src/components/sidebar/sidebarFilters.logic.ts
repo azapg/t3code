@@ -9,9 +9,9 @@ import { SIDEBAR_STATUS_FILTERS, type SidebarStatusFilter } from "../../uiStateS
 
 import {
   hasUnseenCompletion,
-  resolveSidebarRowStatus,
-  resolveThreadLastVisitedAt,
-} from "../Sidebar.logic";
+  resolveThreadListStatus,
+} from "@t3tools/client-runtime/state/thread-status";
+import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import type { SidebarProviderEntry } from "./SidebarThreadRow";
 
 export type SidebarFilterFacet = "project" | "environment" | "provider" | "status";
@@ -79,7 +79,7 @@ export function matchesSidebarStatusFilter(
   );
   const resolvedThread =
     lastVisitedAt === thread.lastVisitedAt ? thread : { ...thread, lastVisitedAt };
-  const rowStatus = resolveSidebarRowStatus(resolvedThread);
+  const rowStatus = resolveThreadListStatus(resolvedThread);
   if (status === "attention") {
     const wokeAt = threadWokeAt(thread, { now });
     const wokeAtMs = Date.parse(wokeAt ?? "");

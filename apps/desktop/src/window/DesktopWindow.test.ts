@@ -179,6 +179,7 @@ const layerDesktopClientSettings = Layer.mock(DesktopClientSettings.DesktopClien
 });
 
 const layerElectronApp = Layer.mock(ElectronApp.ElectronApp)({
+  preferredSystemLanguages: Effect.succeed([]),
   quit: Effect.void,
 });
 

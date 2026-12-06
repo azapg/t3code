@@ -54,18 +54,18 @@ export interface HomeListFilterMenuProvider {
   readonly label: string;
 }
 
-export const HOME_LIST_STATUS_FILTERS: ReadonlyArray<{
-  readonly value: ThreadListStatusFilter;
-  readonly label: string;
-}> = [
+export const HOME_LIST_STATUS_FILTERS = [
   {
-    value: "attention",
-    label: msg("Needs attention", { $context: "sidebar thread status filter" }),
+    value: "attention" as const,
+    label: msg({ context: "sidebar thread status filter" })`Needs attention`,
   },
-  { value: "working", label: msg("Working", { $context: "sidebar thread status filter" }) },
-  { value: "unread", label: msg("Unread", { $context: "sidebar thread status filter" }) },
-  { value: "has-pr", label: msg("Has PR", { $context: "sidebar thread status filter" }) },
-];
+  { value: "working" as const, label: msg({ context: "sidebar thread status filter" })`Working` },
+  { value: "unread" as const, label: msg({ context: "sidebar thread status filter" })`Unread` },
+  { value: "has-pr" as const, label: msg({ context: "sidebar thread status filter" })`Has PR` },
+] satisfies ReadonlyArray<{
+  readonly value: ThreadListStatusFilter;
+  readonly label: Parameters<MessageResolver>[0];
+}>;
 
 function homeListFilterProviderKey(provider: ThreadListProvider): string {
   const label = resolveProviderInstanceDisplayName(provider).trim().toLowerCase();
@@ -221,12 +221,12 @@ export function buildHomeListFilterMenuItems(
     const selectedProviderKey = props.selectedProviderKey ?? null;
     items.push({
       id: "provider",
-      title: resolve(msg("Provider", { $context: "filter menu heading" })),
+      title: resolve(msg({ context: "filter menu heading" })`Provider`),
       items: [
         {
           id: "provider:all",
-          title: resolve(msg("All providers")),
-          subtitle: resolve(msg("Show threads from every provider")),
+          title: resolve(msg`All providers`),
+          subtitle: resolve(msg`Show threads from every provider`),
           selected: selectedProviderKey === null,
           onPress: () => onProviderChange(null),
         },
@@ -245,12 +245,12 @@ export function buildHomeListFilterMenuItems(
     const selectedStatus = props.selectedStatus ?? null;
     items.push({
       id: "status",
-      title: resolve(msg("Status", { $context: "filter menu heading" })),
+      title: resolve(msg({ context: "filter menu heading" })`Status`),
       items: [
         {
           id: "status:all",
-          title: resolve(msg("Any status")),
-          subtitle: resolve(msg("Show threads with any status")),
+          title: resolve(msg`Any status`),
+          subtitle: resolve(msg`Show threads with any status`),
           selected: selectedStatus === null,
           onPress: () => onStatusChange(null),
         },
