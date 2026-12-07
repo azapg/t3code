@@ -35354,14 +35354,6 @@
       "project"
     ]
   ],
-  "291b3d434592bbe5": [
-    "Remove ",
-    [
-      "filter"
-    ],
-    " filter"
-  ],
-  "4615e8f3c134bf4e": "Clear all filters",
   "05479eba85aa9f84": "Projet",
   "9eda62107551fc6d": "Tous les projets",
   "d7f19b31d995af29": "Environnement",
@@ -35370,7 +35362,6 @@
   "cf5409d12fc3f53b": "Tous les fournisseurs",
   "30bdad2f69e697bf": "État",
   "040dbb6a0d6e3b78": "Tous les états",
-  "74fc95168a387b5d": "Effacer",
   "849be05c37ee95a4": "Déposer des dossiers nécessite l’app de bureau",
   "02851d34961b46f1": "Les navigateurs ne partagent pas les chemins des dossiers. Utilisez Ajouter un projet pour choisir un dossier.",
   "559c03ba240f117f": "Le serveur de cet ordinateur n’est pas encore connecté",

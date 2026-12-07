@@ -54,7 +54,6 @@ import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadSelectionStore } from "../threadSelectionStore";
 import { useUiStateStore } from "../uiStateStore";
-import { readLocalApi } from "../localApi";
 import type { Project } from "../types";
 import Sidebar from "./Sidebar";
 import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
@@ -1051,7 +1050,7 @@ describe("sidebar thread card layout", () => {
     expect(withoutBadgeRow.querySelector('[role="img"][aria-label*="subagent"]')).toBeNull();
   });
 
-  it("filters threads by status through the filter menu and clears via active filter chips", async () => {
+  it("filters threads by status through the filter menu and resets from it", async () => {
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
     stack.defer(() => {
@@ -1116,13 +1115,97 @@ describe("sidebar thread card layout", () => {
     await userEvent.click(page.getByRole("menuitemcheckbox", { name: /Needs attention/ }));
 
     await expect.element(screen.getByTestId("sidebar-filter-count")).toHaveTextContent("1");
-    await expect.element(screen.getByTestId("sidebar-active-filter-chips")).toBeInTheDocument();
     expect(screen.container.querySelectorAll("[data-thread-item]")).toHaveLength(1);
 
     await userEvent.keyboard("{Escape}{Escape}");
-    await userEvent.click(screen.getByRole("button", { name: "Remove Needs attention filter" }));
+    await userEvent.click(screen.getByTestId("sidebar-filter-trigger"));
+    await userEvent.click(page.getByRole("menuitem", { name: /Reset filters/ }));
 
-    await expect.element(screen.getByTestId("sidebar-active-filter-chips")).not.toBeInTheDocument();
+    await expect.element(screen.getByTestId("sidebar-filter-count")).not.toBeInTheDocument();
     expect(screen.container.querySelectorAll("[data-thread-item]")).toHaveLength(2);
+  });
+  it("keeps a moved thread's old copy hidden when filtering to the machine it left", async () => {
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => {
+      __setClientSettingsForTests(previousSettings);
+      useUiStateStore.getState().resetSidebarFilters();
+    });
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: false });
+    useUiStateStore.getState().resetSidebarFilters();
+
+    const devboxProject = project("devbox-project");
+    const wasteboxId = EnvironmentId.make("wastebox");
+    const wasteboxProject = { ...project("wastebox-project"), environmentId: wasteboxId };
+    vi.mocked(useEnvironmentIdentities).mockReturnValue([
+      { environmentId: devboxProject.environmentId, label: "devbox" },
+      { environmentId: wasteboxId, label: "wastebox" },
+    ]);
+    stack.defer(() => vi.mocked(useEnvironmentIdentities).mockRestore());
+    const devboxThread = makeThreadFixture({
+      environmentId: devboxProject.environmentId,
+      projectId: devboxProject.id,
+      id: ThreadId.make("devbox-thread"),
+      title: "Devbox thread",
+    });
+    const oldCopy = makeThreadFixture({
+      environmentId: devboxProject.environmentId,
+      projectId: devboxProject.id,
+      id: ThreadId.make("moved-old-copy"),
+      title: "Moved thread",
+      handoff: {
+        state: "departed",
+        environmentId: wasteboxId,
+        handoffId: "handoff-1",
+        label: "wastebox",
+        threadId: ThreadId.make("moved-thread"),
+      },
+    });
+    const movedThread = makeThreadFixture({
+      environmentId: wasteboxId,
+      projectId: wasteboxProject.id,
+      id: ThreadId.make("moved-thread"),
+      title: "Moved thread",
+    });
+    vi.mocked(useProjects).mockReturnValue([devboxProject, wasteboxProject]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([devboxThread, oldCopy, movedThread]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: {
+        environmentId: devboxProject.environmentId,
+        projectId: devboxProject.id,
+      },
+      defaultProjectFallbackReady: true,
+      handleNewThread: vi.fn().mockResolvedValue(null),
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+    const serverConfig = {
+      scratchWorkspaceRoot: null,
+      shellThreadFamilies: false,
+      environment: { capabilities: { projectPinning: true } },
+    } as unknown as EnvironmentServerConfig;
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [devboxProject.environmentId, serverConfig],
+        [wasteboxId, serverConfig],
+      ]),
+    );
+    useUiStateStore.getState().setSidebarEnvironmentFilterIds([devboxProject.environmentId]);
+
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+
+    await expect.element(screen.getByTestId("sidebar-filter-count")).toHaveTextContent("1");
+    const rows = [...screen.container.querySelectorAll("[data-thread-item]")].map((row) =>
+      row.getAttribute("data-thread-item"),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain("devbox-thread");
   });
 });

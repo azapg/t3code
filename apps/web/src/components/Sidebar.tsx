@@ -247,7 +247,6 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import {
-  SidebarActiveFilterChips,
   SidebarFilterMenu,
   type SidebarEnvironmentFilterChoice,
 } from "./sidebar/SidebarFilterMenu";
@@ -393,6 +392,12 @@ function threadShellKey(thread: Pick<SidebarThreadSummary, "environmentId" | "id
 }
 
 const NO_DRAGGED_ORDER: readonly string[] = [];
+const NO_SIDEBAR_THREAD_FILTERS: SidebarThreadFilters = {
+  scopedProjectKeys: null,
+  environmentIds: null,
+  providerKeys: null,
+  statuses: null,
+};
 const NO_DRAGGED_ORDERS: {
   readonly settledOrder: readonly string[];
   readonly activeOrder: readonly string[] | undefined;
@@ -1271,11 +1276,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const environmentFilterIds = revealWidensScope ? [] : chosenEnvironmentFilterIds;
   const providerFilterKeys = revealWidensScope ? [] : chosenProviderFilterKeys;
   const statusFilters = revealWidensScope ? [] : chosenStatusFilters;
-  const scopedEnvironmentIds = revealWidensScope ? null : chosenEnvironmentFilterSet;
-  const scopedProviderKeys = revealWidensScope ? null : chosenProviderFilterSet;
-  const scopedStatuses = revealWidensScope ? null : chosenStatusFilterSet;
-  const hasExtraFilters =
-    scopedEnvironmentIds !== null || scopedProviderKeys !== null || scopedStatuses !== null;
+  const activeThreadFilters = revealWidensScope ? NO_SIDEBAR_THREAD_FILTERS : chosenThreadFilters;
+  const {
+    scopedProjectKeys,
+    environmentIds: scopedEnvironmentIds,
+    providerKeys: scopedProviderKeys,
+    statuses: scopedStatuses,
+  } = activeThreadFilters;
+  const hasExtraFilters = !revealWidensScope && chosenHasExtraFilters;
+  const matchesExtraThreadFilters = revealWidensScope ? undefined : matchesChosenExtraFilters;
   // The widened scope outlives the reveal, so it is written back to the persisted
   // filters. Route changes arrive from history, links and the palette, and only this
   // component holds the project groups that decide a widening, so no single
@@ -1298,13 +1307,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const rowLayout = resolveSidebarRowLayout(storedRowLayout);
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
-  const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
-  const activeThreadFilters: SidebarThreadFilters = {
-    scopedProjectKeys,
-    environmentIds: scopedEnvironmentIds,
-    providerKeys: scopedProviderKeys,
-    statuses: scopedStatuses,
-  };
   const hasActiveFilters = hasAnySidebarThreadFilter(activeThreadFilters);
   const filterScopeKey = hasActiveFilters
     ? [
@@ -1314,17 +1316,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         statusFilters.join(","),
       ].join("|")
     : null;
-  const matchesExtraThreadFilters = hasExtraFilters
-    ? (thread: EnvironmentThreadShell) =>
-        matchesSidebarThreadFilters({
-          thread,
-          filters: activeThreadFilters,
-          providerEntriesByEnvironment,
-          now: filterNow,
-          threadLastVisitedAtById,
-          ignoreFacet: "project",
-        })
-    : undefined;
 
   const filterContext = {
     threads: unfilteredVisibleThreads,
@@ -3336,12 +3327,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     openCommandPalette({ open: "new-thread-in" });
   };
 
-  const selectedEnvironmentChoices = environmentFilterChoices.filter((environment) =>
-    environmentFilterIds.includes(environment.environmentId),
-  );
-  const selectedProviderChoices = providerFilterChoices.filter((provider) =>
-    providerFilterKeys.includes(provider.key),
-  );
   const newThreadShortcutLabel =
     shortcutLabelForCommand(keybindings, "chat.new") ??
     (shouldCreateNewThreadInCurrentProject(false, scopeGroups.length, projectGroups.length)
@@ -3383,29 +3368,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onProviderKeysChange={setProviderFilterKeys}
                   selectedStatuses={statusFilters}
                   onStatusesChange={setStatusFilters}
-                  onResetAll={resetAllFilters}
-                />
-              }
-              activeFilterChips={
-                <SidebarActiveFilterChips
-                  selectedProjects={scopedProjectGroups}
-                  selectedEnvironments={selectedEnvironmentChoices}
-                  selectedProviders={selectedProviderChoices}
-                  selectedStatuses={statusFilters}
-                  onRemoveProject={(projectKey) =>
-                    setProjectScopeKeys(projectScopeKeys.filter((key) => key !== projectKey))
-                  }
-                  onRemoveEnvironment={(environmentId) =>
-                    setEnvironmentFilterIds(
-                      environmentFilterIds.filter((id) => id !== environmentId),
-                    )
-                  }
-                  onRemoveProvider={(providerKey) =>
-                    setProviderFilterKeys(providerFilterKeys.filter((key) => key !== providerKey))
-                  }
-                  onRemoveStatus={(status) =>
-                    setStatusFilters(statusFilters.filter((candidate) => candidate !== status))
-                  }
                   onResetAll={resetAllFilters}
                 />
               }

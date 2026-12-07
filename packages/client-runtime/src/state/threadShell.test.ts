@@ -808,6 +808,42 @@ describe("filterVisibleThreadListThreads", () => {
       "thread-left",
     ]);
   });
+
+  it("keeps a moved thread's copy hidden when filters hide where it continues", () => {
+    const here = EnvironmentId.make("environment-here");
+    const there = EnvironmentId.make("environment-there");
+    const thread = (envId: EnvironmentId, id: string) => ({
+      environmentId: envId,
+      id: ThreadId.make(id),
+      projectId: "project",
+      archivedAt: null,
+      lineage: {
+        rootThreadId: ThreadId.make(id),
+        parentThreadId: null,
+        relationshipToParent: null,
+      },
+    });
+    const threads = [
+      {
+        ...thread(here, "thread-left-behind"),
+        handoff: {
+          state: "departed" as const,
+          environmentId: there,
+          handoffId: "handoff-1",
+          label: "There",
+          threadId: ThreadId.make("thread-continues"),
+        },
+      },
+      thread(there, "thread-continues"),
+      thread(here, "thread-here"),
+    ];
+    const ids = (options: Parameters<typeof filterVisibleThreadListThreads>[1]) =>
+      filterVisibleThreadListThreads(threads, options).map((entry) => entry.id);
+
+    expect(ids({ environmentId: here })).toEqual(["thread-here"]);
+    expect(ids({ extraFilter: (entry) => entry.environmentId === here })).toEqual(["thread-here"]);
+    expect(ids({ scopedProjectKeys: new Set([`${here}:project`]) })).toEqual(["thread-here"]);
+  });
 });
 
 describe("runningSubagentCount", () => {

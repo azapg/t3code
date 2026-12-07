@@ -200,6 +200,8 @@ export default defineConfig({
       "*.tsbuildinfo",
       "**/routeTree.gen.ts",
       "**/*.graphql.ts",
+      // Translation catalogs are generated and validated by i18n:check.
+      "apps/web/src/i18n/translations/*.json",
       "packages/source-control-github/schema/**",
       "apps/server/schema/**",
       "apps/mobile/android/**",

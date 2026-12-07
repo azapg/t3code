@@ -693,6 +693,7 @@ export function buildThreadListV2Items(input: {
     readonly projectId: ProjectId;
   }> | null;
   readonly delegatedUnderParent?: ReadonlySet<string>;
+  readonly extraFilter?: (thread: EnvironmentThreadShell) => boolean;
   readonly searchQuery: string;
   readonly matchedThreadKeys?: ReadonlySet<string>;
   readonly projectTitleByKey?: ReadonlyMap<string, string>;
@@ -737,6 +738,7 @@ export function buildThreadListV2Items(input: {
     now,
     environmentId: input.environmentId,
     scopedProjectKeys,
+    extraFilter: input.extraFilter,
     delegatedUnderParent: input.delegatedUnderParent,
     settlementEnvironmentIds: input.settlementEnvironmentIds,
     snoozeEnvironmentIds: input.snoozeEnvironmentIds,

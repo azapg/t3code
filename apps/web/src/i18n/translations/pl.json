@@ -42170,14 +42170,6 @@
       "project"
     ]
   ],
-  "291b3d434592bbe5": [
-    "Remove ",
-    [
-      "filter"
-    ],
-    " filter"
-  ],
-  "4615e8f3c134bf4e": "Clear all filters",
   "05479eba85aa9f84": "Project",
   "9eda62107551fc6d": "All projects",
   "d7f19b31d995af29": "Environment",
@@ -42186,7 +42178,6 @@
   "cf5409d12fc3f53b": "Wszyscy dostawcy",
   "30bdad2f69e697bf": "Status",
   "040dbb6a0d6e3b78": "Any status",
-  "74fc95168a387b5d": "Clear",
   "849be05c37ee95a4": "Przeciąganie folderów wymaga aplikacji desktopowej",
   "02851d34961b46f1": "Przeglądarki nie współdzielą ścieżek folderów. Użyj Dodaj projekt, aby wybrać folder.",
   "559c03ba240f117f": "Serwer tego komputera nie jest jeszcze połączony",
