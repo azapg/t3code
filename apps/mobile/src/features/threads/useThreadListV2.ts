@@ -214,17 +214,16 @@ export function useThreadListV2(input: {
     providerKey === null ? undefined : input.providerStatusFilter?.providersByEnvironmentId;
   const statusNow = status === "attention" ? input.now : "";
   const hasProviderStatusFilter = providerKey !== null || status !== null;
-  const filteredThreads = useMemo(
+  const extraFilter = useMemo(
     () =>
-      threads.filter(
-        (thread) =>
-          thread.archivedAt === null &&
-          (providerKey === null ||
-            (providers &&
-              resolveMobileThreadProviderFilterKey(thread, providers) === providerKey)) &&
-          (status === null || matchesMobileThreadStatusFilter(thread, status, statusNow)),
-      ),
-    [threads, providerKey, providers, status, statusNow],
+      hasProviderStatusFilter
+        ? (thread: EnvironmentThreadShell) =>
+            (providerKey === null ||
+              (providers !== undefined &&
+                resolveMobileThreadProviderFilterKey(thread, providers) === providerKey)) &&
+            (status === null || matchesMobileThreadStatusFilter(thread, status, statusNow))
+        : undefined,
+    [hasProviderStatusFilter, providerKey, providers, status, statusNow],
   );
   const layoutTime = useMemo(
     () => threadListV2LayoutTime({ threads, now: input.now, searchQuery: input.searchQuery }),
@@ -335,8 +334,9 @@ export function useThreadListV2(input: {
     () =>
       buildThreadListV2Items({
         pendingOrder: input.pendingOrder,
-        threads: filteredThreads,
+        threads: threads.filter((thread) => thread.archivedAt === null),
         environmentId: input.environmentId,
+        extraFilter,
         projectRefs: input.projectRefs,
         searchQuery: input.searchQuery,
         matchedThreadKeys: new Set(input.searchMatches.keys()),
@@ -377,7 +377,7 @@ export function useThreadListV2(input: {
     [
       input.pendingOrder,
       threads,
-      filteredThreads,
+      extraFilter,
       hasProviderStatusFilter,
       input.environmentId,
       input.projectRefs,

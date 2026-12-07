@@ -13,9 +13,8 @@ import {
   RotateCcwIcon,
   ServerIcon,
   SettingsIcon,
-  XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
@@ -95,6 +94,70 @@ function toggleKey<T extends string>(keys: readonly T[], value: T): T[] {
   return keys.includes(value) ? keys.filter((candidate) => candidate !== value) : [...keys, value];
 }
 
+function FilterFacet(props: {
+  readonly icon: ReactNode;
+  readonly label: ReactNode;
+  readonly summary: ReactNode;
+  readonly active: boolean;
+  readonly allLabel: ReactNode;
+  readonly onSelectAll: () => void;
+  readonly showAll?: boolean;
+  readonly search?: ReactNode;
+  readonly wide?: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <MenuSub>
+      <MenuSubTrigger>
+        {props.icon}
+        <span className="flex-1">{props.label}</span>
+        <span
+          className={cn(
+            "min-w-0 max-w-28 truncate text-xs",
+            props.active ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
+          {props.summary}
+        </span>
+      </MenuSubTrigger>
+      <MenuSubPopup className={props.wide ? "w-[min(18rem,var(--available-width))]" : "w-56"}>
+        {props.search}
+        {props.showAll === false ? null : (
+          <>
+            <MenuCheckboxItem
+              checked={!props.active}
+              closeOnClick={false}
+              onCheckedChange={props.onSelectAll}
+            >
+              {props.allLabel}
+            </MenuCheckboxItem>
+            <MenuSeparator />
+          </>
+        )}
+        {props.children}
+      </MenuSubPopup>
+    </MenuSub>
+  );
+}
+
+function FilterOption(props: {
+  readonly checked: boolean;
+  readonly onToggle: () => void;
+  readonly icon: ReactNode;
+  readonly label: ReactNode;
+  readonly count: number;
+}) {
+  return (
+    <MenuCheckboxItem checked={props.checked} closeOnClick={false} onCheckedChange={props.onToggle}>
+      <span className="flex min-w-0 items-center gap-2">
+        {props.icon}
+        <span className="min-w-0 flex-1 truncate">{props.label}</span>
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{props.count}</span>
+      </span>
+    </MenuCheckboxItem>
+  );
+}
+
 interface SidebarFilterMenuProps {
   readonly projects: readonly SidebarProjectSnapshot[];
   readonly selectedProjectKeys: readonly string[];
@@ -129,20 +192,26 @@ export function SidebarFilterMenu(props: SidebarFilterMenuProps) {
   const [open, setOpen] = useState(false);
   const [projectQuery, setProjectQuery] = useState("");
   const orderedProjects = useOrderWhileOpen(props.projects, (project) => project.projectKey, open);
-  const projectKeysByGroupKey = open
-    ? new Map(
-        props.projects.map((project) => [
-          project.projectKey,
-          new Set(project.memberProjectRefs.map((ref) => `${ref.environmentId}:${ref.projectId}`)),
-        ]),
-      )
-    : undefined;
+  // Counts walk every thread, so they are only computed while the menu is open.
   const countMatches = (facet: SidebarFilterFacet) =>
     open
       ? countSidebarFilterMatches({
           ...props.filterContext,
           facet,
-          ...(facet === "project" && projectKeysByGroupKey ? { projectKeysByGroupKey } : {}),
+          ...(facet === "project"
+            ? {
+                projectKeysByGroupKey: new Map(
+                  props.projects.map((project) => [
+                    project.projectKey,
+                    new Set(
+                      project.memberProjectRefs.map(
+                        (ref) => `${ref.environmentId}:${ref.projectId}`,
+                      ),
+                    ),
+                  ]),
+                ),
+              }
+            : {}),
         })
       : undefined;
   const projectCounts = countMatches("project");
@@ -159,37 +228,19 @@ export function SidebarFilterMenu(props: SidebarFilterMenuProps) {
   const selectedProviders = props.providers.filter((provider) =>
     props.selectedProviderKeys.includes(provider.key),
   );
-
   const activeCount =
     selectedProjects.length +
     selectedEnvironments.length +
     selectedProviders.length +
     props.selectedStatuses.length;
 
-  const projectSummary =
-    selectedProjects.length === 0
-      ? gt({ context: "sidebar filter value" })`All`
-      : selectedProjects.length === 1
-        ? selectedProjects[0]!.displayName
-        : gt`${{ count: selectedProjects.length }} selected`;
-  const environmentSummary =
-    selectedEnvironments.length === 0
-      ? gt({ context: "sidebar filter value" })`All`
-      : selectedEnvironments.length === 1
-        ? selectedEnvironments[0]!.label
-        : gt`${{ count: selectedEnvironments.length }} selected`;
-  const providerSummary =
-    selectedProviders.length === 0
-      ? gt({ context: "sidebar filter value" })`All`
-      : selectedProviders.length === 1
-        ? selectedProviders[0]!.displayName
-        : gt`${{ count: selectedProviders.length }} selected`;
-  const statusSummary =
-    props.selectedStatuses.length === 0
-      ? gt({ context: "sidebar status filter value" })`Any`
-      : props.selectedStatuses.length === 1
-        ? resolve(STATUS_FILTER_META[props.selectedStatuses[0]!].label)
-        : gt`${{ count: props.selectedStatuses.length }} selected`;
+  const allLabel = gt({ context: "sidebar filter value" })`All`;
+  const summarize = (names: readonly ReactNode[], noneLabel = allLabel) =>
+    names.length === 0
+      ? noneLabel
+      : names.length === 1
+        ? names[0]!
+        : gt`${{ count: names.length }} selected`;
 
   const normalizedQuery = projectQuery.trim().toLowerCase();
   const visibleProjects =
@@ -235,22 +286,16 @@ export function SidebarFilterMenu(props: SidebarFilterMenuProps) {
         {open ? (
           <>
             {props.projects.length > 0 ? (
-              <MenuSub>
-                <MenuSubTrigger>
-                  <FolderIcon aria-hidden className="size-3.5" />
-                  <span className="flex-1">
-                    <T context="sidebar filter category">Project</T>
-                  </span>
-                  <span
-                    className={cn(
-                      "min-w-0 max-w-28 truncate text-xs",
-                      selectedProjects.length > 0 ? "text-foreground" : "text-muted-foreground",
-                    )}
-                  >
-                    {projectSummary}
-                  </span>
-                </MenuSubTrigger>
-                <MenuSubPopup className="w-[min(18rem,var(--available-width))]">
+              <FilterFacet
+                icon={<FolderIcon aria-hidden className="size-3.5" />}
+                label={<T context="sidebar filter category">Project</T>}
+                summary={summarize(selectedProjects.map((project) => project.displayName))}
+                active={selectedProjects.length > 0}
+                allLabel={<T>All projects</T>}
+                onSelectAll={() => props.onProjectKeysChange([])}
+                showAll={normalizedQuery.length === 0}
+                wide
+                search={
                   <MenuSearchInput
                     autoFocus
                     value={projectQuery}
@@ -258,290 +303,192 @@ export function SidebarFilterMenu(props: SidebarFilterMenuProps) {
                     placeholder={gt`Search projects...`}
                     aria-label={gt`Search projects`}
                   />
-                  {normalizedQuery.length === 0 ? (
-                    <>
-                      <MenuCheckboxItem
-                        checked={props.selectedProjectKeys.length === 0}
-                        closeOnClick={false}
-                        onCheckedChange={() => props.onProjectKeysChange([])}
-                      >
-                        <T>All projects</T>
-                      </MenuCheckboxItem>
-                      <MenuSeparator />
-                    </>
-                  ) : null}
-                  {visibleProjects.length === 0 ? (
-                    <MenuItem disabled>
-                      <T>No matching projects.</T>
-                    </MenuItem>
-                  ) : null}
-                  {visibleProjects.map((project) => {
-                    const checked = props.selectedProjectKeys.includes(project.projectKey);
-                    const count = projectCounts?.get(project.projectKey) ?? 0;
-                    return (
-                      <MenuCheckboxItem
-                        key={project.projectKey}
-                        checked={checked}
-                        closeOnClick={false}
-                        onCheckedChange={() =>
-                          props.onProjectKeysChange(
-                            toggleKey(props.selectedProjectKeys, project.projectKey),
-                          )
-                        }
-                        onContextMenu={(event) => {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          openProjectSettings(project);
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.defaultPrevented || event.nativeEvent.isComposing) return;
-                          if (
-                            props.canPinProject(project) &&
-                            isProjectPinShortcut(event, props.keybindings)
-                          ) {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            props.onToggleProjectPin(project);
-                          } else if (
-                            event.key === "ContextMenu" ||
-                            (event.shiftKey && event.key === "F10")
-                          ) {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            openProjectSettings(project);
+                }
+              >
+                {visibleProjects.length === 0 ? (
+                  <MenuItem disabled>
+                    <T>No matching projects.</T>
+                  </MenuItem>
+                ) : null}
+                {visibleProjects.map((project) => (
+                  <MenuCheckboxItem
+                    key={project.projectKey}
+                    checked={props.selectedProjectKeys.includes(project.projectKey)}
+                    closeOnClick={false}
+                    onCheckedChange={() =>
+                      props.onProjectKeysChange(
+                        toggleKey(props.selectedProjectKeys, project.projectKey),
+                      )
+                    }
+                    onContextMenu={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      openProjectSettings(project);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+                      if (
+                        props.canPinProject(project) &&
+                        isProjectPinShortcut(event, props.keybindings)
+                      ) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        props.onToggleProjectPin(project);
+                      } else if (
+                        event.key === "ContextMenu" ||
+                        (event.shiftKey && event.key === "F10")
+                      ) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        openProjectSettings(project);
+                      }
+                    }}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <ProjectFavicon project={project} className="size-3.5 shrink-0" />
+                      <span className="min-w-0 flex-1 truncate">{project.displayName}</span>
+                      {props.showProjectEnvironments ? (
+                        <ProjectEnvironmentBadge
+                          group={project}
+                          primaryEnvironmentId={props.primaryEnvironmentId}
+                          machineByEnvironmentId={props.environmentMachineById}
+                        />
+                      ) : null}
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums pointer-fine:in-data-highlighted:hidden">
+                        {projectCounts?.get(project.projectKey) ?? 0}
+                      </span>
+                      <span className="hidden shrink-0 items-center pointer-coarse:flex pointer-fine:in-data-highlighted:flex">
+                        <ProjectRowActions
+                          pin={
+                            props.canPinProject(project) ? (
+                              <ProjectPinButton
+                                name={project.displayName}
+                                pinned={project.pinned}
+                                {...(props.pinShortcutLabel !== undefined
+                                  ? { shortcutLabel: props.pinShortcutLabel }
+                                  : {})}
+                                onToggle={() => props.onToggleProjectPin(project)}
+                              />
+                            ) : null
                           }
-                        }}
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <ProjectFavicon project={project} className="size-3.5 shrink-0" />
-                          <span className="min-w-0 flex-1 truncate">{project.displayName}</span>
-                          {props.showProjectEnvironments ? (
-                            <ProjectEnvironmentBadge
-                              group={project}
-                              primaryEnvironmentId={props.primaryEnvironmentId}
-                              machineByEnvironmentId={props.environmentMachineById}
-                            />
-                          ) : null}
-                          <span className="shrink-0 text-xs text-muted-foreground tabular-nums pointer-fine:in-data-highlighted:hidden">
-                            {count}
-                          </span>
-                          <span className="hidden shrink-0 items-center pointer-coarse:flex pointer-fine:in-data-highlighted:flex">
-                            <ProjectRowActions
-                              pin={
-                                props.canPinProject(project) ? (
-                                  <ProjectPinButton
-                                    name={project.displayName}
-                                    pinned={project.pinned}
-                                    {...(props.pinShortcutLabel !== undefined
-                                      ? { shortcutLabel: props.pinShortcutLabel }
-                                      : {})}
-                                    onToggle={() => props.onToggleProjectPin(project)}
-                                  />
-                                ) : null
-                              }
-                              settings={
-                                <Button
-                                  size="icon-xs"
-                                  variant="ghost-muted"
-                                  tabIndex={-1}
-                                  aria-hidden="true"
-                                  title={gt`Project settings for ${{ project: project.displayName }}`}
-                                  onPointerDown={(event) => event.stopPropagation()}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    openProjectSettings(project);
-                                  }}
-                                >
-                                  <SettingsIcon className="size-3.5" />
-                                </Button>
-                              }
-                            />
-                          </span>
-                        </span>
-                      </MenuCheckboxItem>
-                    );
-                  })}
-                </MenuSubPopup>
-              </MenuSub>
+                          settings={
+                            <Button
+                              size="icon-xs"
+                              variant="ghost-muted"
+                              tabIndex={-1}
+                              aria-hidden="true"
+                              title={gt`Project settings for ${{ project: project.displayName }}`}
+                              onPointerDown={(event) => event.stopPropagation()}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                openProjectSettings(project);
+                              }}
+                            >
+                              <SettingsIcon className="size-3.5" />
+                            </Button>
+                          }
+                        />
+                      </span>
+                    </span>
+                  </MenuCheckboxItem>
+                ))}
+              </FilterFacet>
             ) : null}
 
             {props.environments.length > 0 ? (
-              <MenuSub>
-                <MenuSubTrigger>
-                  <ServerIcon aria-hidden className="size-3.5" />
-                  <span className="flex-1">
-                    <T context="sidebar filter category">Environment</T>
-                  </span>
-                  <span
-                    className={cn(
-                      "min-w-0 max-w-28 truncate text-xs",
-                      selectedEnvironments.length > 0 ? "text-foreground" : "text-muted-foreground",
-                    )}
-                  >
-                    {environmentSummary}
-                  </span>
-                </MenuSubTrigger>
-                <MenuSubPopup className="w-56">
-                  <MenuCheckboxItem
-                    checked={props.selectedEnvironmentIds.length === 0}
-                    closeOnClick={false}
-                    onCheckedChange={() => props.onEnvironmentIdsChange([])}
-                  >
-                    <T>All environments</T>
-                  </MenuCheckboxItem>
-                  <MenuSeparator />
-                  {props.environments.map((environment) => {
-                    const checked = props.selectedEnvironmentIds.includes(
-                      environment.environmentId,
-                    );
-                    const count = environmentCounts?.get(environment.environmentId) ?? 0;
-                    return (
-                      <MenuCheckboxItem
-                        key={environment.environmentId}
-                        checked={checked}
-                        closeOnClick={false}
-                        onCheckedChange={() =>
-                          props.onEnvironmentIdsChange(
-                            toggleKey(props.selectedEnvironmentIds, environment.environmentId),
-                          )
-                        }
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          <EnvironmentMachineIcon
-                            aria-hidden
-                            kind={environment.machineKind}
-                            className="size-3.5 shrink-0 text-muted-foreground"
-                          />
-                          <span className="min-w-0 flex-1 truncate">{environment.label}</span>
-                          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                            {count}
-                          </span>
-                        </span>
-                      </MenuCheckboxItem>
-                    );
-                  })}
-                </MenuSubPopup>
-              </MenuSub>
+              <FilterFacet
+                icon={<ServerIcon aria-hidden className="size-3.5" />}
+                label={<T context="sidebar filter category">Environment</T>}
+                summary={summarize(selectedEnvironments.map((environment) => environment.label))}
+                active={selectedEnvironments.length > 0}
+                allLabel={<T>All environments</T>}
+                onSelectAll={() => props.onEnvironmentIdsChange([])}
+              >
+                {props.environments.map((environment) => (
+                  <FilterOption
+                    key={environment.environmentId}
+                    checked={props.selectedEnvironmentIds.includes(environment.environmentId)}
+                    onToggle={() =>
+                      props.onEnvironmentIdsChange(
+                        toggleKey(props.selectedEnvironmentIds, environment.environmentId),
+                      )
+                    }
+                    icon={
+                      <EnvironmentMachineIcon
+                        aria-hidden
+                        kind={environment.machineKind}
+                        className="size-3.5 shrink-0 text-muted-foreground"
+                      />
+                    }
+                    label={environment.label}
+                    count={environmentCounts?.get(environment.environmentId) ?? 0}
+                  />
+                ))}
+              </FilterFacet>
             ) : null}
 
             {props.providers.length > 0 ? (
-              <MenuSub>
-                <MenuSubTrigger>
-                  <CpuIcon aria-hidden className="size-3.5" />
-                  <span className="flex-1">
-                    <T context="sidebar filter category">Provider</T>
-                  </span>
-                  <span
-                    className={cn(
-                      "min-w-0 max-w-28 truncate text-xs",
-                      selectedProviders.length > 0 ? "text-foreground" : "text-muted-foreground",
-                    )}
-                  >
-                    {providerSummary}
-                  </span>
-                </MenuSubTrigger>
-                <MenuSubPopup className="w-56">
-                  <MenuCheckboxItem
-                    checked={props.selectedProviderKeys.length === 0}
-                    closeOnClick={false}
-                    onCheckedChange={() => props.onProviderKeysChange([])}
-                  >
-                    <T>All providers</T>
-                  </MenuCheckboxItem>
-                  <MenuSeparator />
-                  {props.providers.map((provider) => {
-                    const checked = props.selectedProviderKeys.includes(provider.key);
-                    const count = providerCounts?.get(provider.key) ?? 0;
-                    return (
-                      <MenuCheckboxItem
-                        key={provider.key}
-                        checked={checked}
-                        closeOnClick={false}
-                        onCheckedChange={() =>
-                          props.onProviderKeysChange(
-                            toggleKey(props.selectedProviderKeys, provider.key),
-                          )
-                        }
-                      >
-                        <span className="flex min-w-0 items-center gap-2">
-                          {provider.driverKind !== null ? (
-                            <ProviderInstanceIcon
-                              driverKind={provider.driverKind}
-                              displayName={provider.displayName}
-                              accentColor={provider.accentColor}
-                              acpRegistryAgentId={provider.acpRegistryAgentId}
-                              acpRegistryIconUrl={provider.acpRegistryIconUrl}
-                              size="compact"
-                              className="shrink-0"
-                            />
-                          ) : (
-                            <CpuIcon
-                              aria-hidden
-                              className="size-3.5 shrink-0 text-muted-foreground"
-                            />
-                          )}
-                          <span className="min-w-0 flex-1 truncate">{provider.displayName}</span>
-                          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                            {count}
-                          </span>
-                        </span>
-                      </MenuCheckboxItem>
-                    );
-                  })}
-                </MenuSubPopup>
-              </MenuSub>
+              <FilterFacet
+                icon={<CpuIcon aria-hidden className="size-3.5" />}
+                label={<T context="sidebar filter category">Provider</T>}
+                summary={summarize(selectedProviders.map((provider) => provider.displayName))}
+                active={selectedProviders.length > 0}
+                allLabel={<T>All providers</T>}
+                onSelectAll={() => props.onProviderKeysChange([])}
+              >
+                {props.providers.map((provider) => (
+                  <FilterOption
+                    key={provider.key}
+                    checked={props.selectedProviderKeys.includes(provider.key)}
+                    onToggle={() =>
+                      props.onProviderKeysChange(
+                        toggleKey(props.selectedProviderKeys, provider.key),
+                      )
+                    }
+                    icon={
+                      provider.driverKind !== null ? (
+                        <ProviderInstanceIcon
+                          driverKind={provider.driverKind}
+                          displayName={provider.displayName}
+                          accentColor={provider.accentColor}
+                          acpRegistryAgentId={provider.acpRegistryAgentId}
+                          acpRegistryIconUrl={provider.acpRegistryIconUrl}
+                          size="compact"
+                          className="shrink-0"
+                        />
+                      ) : (
+                        <CpuIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                      )
+                    }
+                    label={provider.displayName}
+                    count={providerCounts?.get(provider.key) ?? 0}
+                  />
+                ))}
+              </FilterFacet>
             ) : null}
 
-            <MenuSub>
-              <MenuSubTrigger>
-                <ClockIcon aria-hidden className="size-3.5" />
-                <span className="flex-1">
-                  <T context="sidebar filter category">Status</T>
-                </span>
-                <span
-                  className={cn(
-                    "min-w-0 max-w-28 truncate text-xs",
-                    props.selectedStatuses.length > 0 ? "text-foreground" : "text-muted-foreground",
-                  )}
-                >
-                  {statusSummary}
-                </span>
-              </MenuSubTrigger>
-              <MenuSubPopup className="w-56">
-                <MenuCheckboxItem
-                  checked={props.selectedStatuses.length === 0}
-                  closeOnClick={false}
-                  onCheckedChange={() => props.onStatusesChange([])}
-                >
-                  <T>Any status</T>
-                </MenuCheckboxItem>
-                <MenuSeparator />
-                {SIDEBAR_STATUS_FILTERS.map((status) => {
-                  const checked = props.selectedStatuses.includes(status);
-                  const count = statusCounts?.get(status) ?? 0;
-                  return (
-                    <MenuCheckboxItem
-                      key={status}
-                      checked={checked}
-                      closeOnClick={false}
-                      onCheckedChange={() =>
-                        props.onStatusesChange(toggleKey(props.selectedStatuses, status))
-                      }
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <StatusFilterGlyph status={status} />
-                        <span className="min-w-0 flex-1 truncate">
-                          {resolve(STATUS_FILTER_META[status].label)}
-                        </span>
-                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                          {count}
-                        </span>
-                      </span>
-                    </MenuCheckboxItem>
-                  );
-                })}
-              </MenuSubPopup>
-            </MenuSub>
+            <FilterFacet
+              icon={<ClockIcon aria-hidden className="size-3.5" />}
+              label={<T context="sidebar filter category">Status</T>}
+              summary={summarize(
+                props.selectedStatuses.map((status) => resolve(STATUS_FILTER_META[status].label)),
+                gt({ context: "sidebar status filter value" })`Any`,
+              )}
+              active={props.selectedStatuses.length > 0}
+              allLabel={<T>Any status</T>}
+              onSelectAll={() => props.onStatusesChange([])}
+            >
+              {SIDEBAR_STATUS_FILTERS.map((status) => (
+                <FilterOption
+                  key={status}
+                  checked={props.selectedStatuses.includes(status)}
+                  onToggle={() => props.onStatusesChange(toggleKey(props.selectedStatuses, status))}
+                  icon={<StatusFilterGlyph status={status} />}
+                  label={resolve(STATUS_FILTER_META[status].label)}
+                  count={statusCounts?.get(status) ?? 0}
+                />
+              ))}
+            </FilterFacet>
 
             <MenuSeparator />
             <MenuItem
@@ -554,11 +501,7 @@ export function SidebarFilterMenu(props: SidebarFilterMenuProps) {
               <T>Add project</T>
             </MenuItem>
             {activeCount > 0 ? (
-              <MenuItem
-                onClick={() => {
-                  props.onResetAll();
-                }}
-              >
+              <MenuItem onClick={props.onResetAll}>
                 <RotateCcwIcon aria-hidden className="size-3.5" />
                 <T>Reset filters</T>
                 <MenuItemDetail>{activeCount}</MenuItemDetail>
@@ -568,130 +511,5 @@ export function SidebarFilterMenu(props: SidebarFilterMenuProps) {
         ) : null}
       </MenuPopup>
     </Menu>
-  );
-}
-
-export function SidebarActiveFilterChips(props: {
-  readonly selectedProjects: readonly SidebarProjectSnapshot[];
-  readonly selectedEnvironments: readonly SidebarEnvironmentFilterChoice[];
-  readonly selectedProviders: readonly SidebarProviderFilterChoice[];
-  readonly selectedStatuses: readonly SidebarStatusFilter[];
-  readonly onRemoveProject: (projectKey: string) => void;
-  readonly onRemoveEnvironment: (environmentId: string) => void;
-  readonly onRemoveProvider: (providerKey: string) => void;
-  readonly onRemoveStatus: (status: SidebarStatusFilter) => void;
-  readonly onResetAll: () => void;
-}) {
-  const gt = useGT();
-  const resolve = useMessages();
-  const total =
-    props.selectedProjects.length +
-    props.selectedEnvironments.length +
-    props.selectedProviders.length +
-    props.selectedStatuses.length;
-  if (total === 0) return null;
-
-  return (
-    <div
-      data-testid="sidebar-active-filter-chips"
-      className="flex flex-wrap items-center gap-1 pt-1.5"
-    >
-      {props.selectedProjects.map((project) => (
-        <span
-          key={`project:${project.projectKey}`}
-          className="inline-flex h-5.5 max-w-full items-center gap-1 rounded-md border border-sidebar-border/80 bg-sidebar-control-surface/70 py-0.5 ps-1.5 pe-0.5 text-2xs font-medium text-sidebar-foreground"
-        >
-          <ProjectFavicon project={project} className="size-3 shrink-0" />
-          <span className="min-w-0 max-w-28 truncate">{project.displayName}</span>
-          <Button
-            size="icon-tiny"
-            variant="ghost-muted"
-            aria-label={gt`Remove ${{ filter: project.displayName }} filter`}
-            onClick={() => props.onRemoveProject(project.projectKey)}
-          >
-            <XIcon />
-          </Button>
-        </span>
-      ))}
-      {props.selectedEnvironments.map((environment) => (
-        <span
-          key={`env:${environment.environmentId}`}
-          className="inline-flex h-5.5 max-w-full items-center gap-1 rounded-md border border-sidebar-border/80 bg-sidebar-control-surface/70 py-0.5 ps-1.5 pe-0.5 text-2xs font-medium text-sidebar-foreground"
-        >
-          <EnvironmentMachineIcon
-            aria-hidden
-            kind={environment.machineKind}
-            className="size-3 shrink-0 text-muted-foreground"
-          />
-          <span className="min-w-0 max-w-28 truncate">{environment.label}</span>
-          <Button
-            size="icon-tiny"
-            variant="ghost-muted"
-            aria-label={gt`Remove ${{ filter: environment.label }} filter`}
-            onClick={() => props.onRemoveEnvironment(environment.environmentId)}
-          >
-            <XIcon />
-          </Button>
-        </span>
-      ))}
-      {props.selectedProviders.map((provider) => (
-        <span
-          key={`provider:${provider.key}`}
-          className="inline-flex h-5.5 max-w-full items-center gap-1 rounded-md border border-sidebar-border/80 bg-sidebar-control-surface/70 py-0.5 ps-1.5 pe-0.5 text-2xs font-medium text-sidebar-foreground"
-        >
-          {provider.driverKind !== null ? (
-            <ProviderInstanceIcon
-              driverKind={provider.driverKind}
-              displayName={provider.displayName}
-              accentColor={provider.accentColor}
-              acpRegistryAgentId={provider.acpRegistryAgentId}
-              acpRegistryIconUrl={provider.acpRegistryIconUrl}
-              size="compact"
-              className="shrink-0"
-              iconClassName="size-3"
-            />
-          ) : (
-            <CpuIcon aria-hidden className="size-3 shrink-0 text-muted-foreground" />
-          )}
-          <span className="min-w-0 max-w-28 truncate">{provider.displayName}</span>
-          <Button
-            size="icon-tiny"
-            variant="ghost-muted"
-            aria-label={gt`Remove ${{ filter: provider.displayName }} filter`}
-            onClick={() => props.onRemoveProvider(provider.key)}
-          >
-            <XIcon />
-          </Button>
-        </span>
-      ))}
-      {props.selectedStatuses.map((status) => {
-        const label = resolve(STATUS_FILTER_META[status].label);
-        return (
-          <span
-            key={`status:${status}`}
-            className="inline-flex h-5.5 max-w-full items-center gap-1 rounded-md border border-sidebar-border/80 bg-sidebar-control-surface/70 py-0.5 ps-1.5 pe-0.5 text-2xs font-medium text-sidebar-foreground"
-          >
-            <StatusFilterGlyph status={status} />
-            <span className="min-w-0 max-w-28 truncate">{label}</span>
-            <Button
-              size="icon-tiny"
-              variant="ghost-muted"
-              aria-label={gt`Remove ${{ filter: label }} filter`}
-              onClick={() => props.onRemoveStatus(status)}
-            >
-              <XIcon />
-            </Button>
-          </span>
-        );
-      })}
-      <Button
-        size="micro"
-        variant="ghost-muted"
-        aria-label={gt`Clear all filters`}
-        onClick={props.onResetAll}
-      >
-        <T context="clear active filters">Clear</T>
-      </Button>
-    </div>
   );
 }
