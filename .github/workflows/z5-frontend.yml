@@ -1,0 +1,127 @@
+name: Z5 frontend
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: T3 desktop version without v (defaults to latest nightly)
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: z5-frontend-${{ inputs.version || 'nightly' }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.repository == 'azapg/t3code' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$VERSION" ]]; then
+            VERSION=$(gh api 'repos/pingdotgg/t3code/releases?per_page=50' --jq '[.[] | select(.draft == false and (.tag_name | test("^v[0-9.]+-nightly[.][0-9]+[.][0-9]+$")))][0].tag_name | ltrimstr("v")')
+          fi
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]{8}\.[0-9]+)?$ ]]
+          echo "T3 Code $VERSION"
+          if gh release view "frontend-v$VERSION" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fxq frontend.tar.gz; then
+            exit 0
+          fi
+          gh release view "v$VERSION" -R pingdotgg/t3code --json tagName
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      APP_VERSION: ${{ needs.plan.outputs.version }}
+      T3CODE_WEB_SOURCEMAP: "false"
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          sparse-checkout: z5/frontend
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: pingdotgg/t3code
+          ref: refs/tags/v${{ needs.plan.outputs.version }}
+          path: upstream
+          persist-credentials: false
+      - name: Apply Z5 customizations
+        working-directory: upstream
+        run: git apply ../z5/frontend/frontend.patch
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: upstream/package.json
+          package-manager-cache: false
+      - name: Install web build dependencies
+        working-directory: upstream
+        run: |
+          npm install --global "$(node -p 'require("./package.json").packageManager')"
+          pnpm install --frozen-lockfile --filter . --filter @t3tools/web... --filter @t3tools/desktop... --filter t3... --filter @t3tools/scripts...
+      - name: Test sidebar, picker and usage
+        working-directory: upstream/apps/web
+        run: |
+          pnpm exec playwright install --with-deps --only-shell chromium
+          ../../node_modules/.bin/vp test run src/components/Sidebar.browser.test.tsx src/components/chat/Z5ModelPicker.browser.test.tsx src/components/sidebar/sidebarFilters.logic.test.ts src/components/chat/ThreadDetailsUsage.logic.test.ts
+      - name: Build frontend
+        working-directory: upstream/apps/web
+        run: |
+          ../../node_modules/.bin/vp build
+          test -s dist/index.html
+          printf '%s\n' "$APP_VERSION" > dist/z5-version
+          tar -C dist -czf "$GITHUB_WORKSPACE/frontend.tar.gz" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: frontend
+          path: frontend.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  publish:
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: frontend
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
+        with:
+          subject-path: frontend.tar.gz
+      - name: Publish versioned frontend
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          gh release create "frontend-v$VERSION" frontend.tar.gz -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Z5 frontend for T3 Code $VERSION" --notes "Custom frontend only. Requires T3 Code Desktop $VERSION."
+
+  notify:
+    needs: [plan, build, publish]
+    if: failure() && github.repository == 'azapg/t3code' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Notify T3 Code
+        env:
+          WEBHOOK: ${{ secrets.Z5_FRONTEND_WEBHOOK }}
+        run: |
+          set -euo pipefail
+          payload=$(jq -cn --arg repository "$GITHUB_REPOSITORY" --arg run_id "$GITHUB_RUN_ID" --arg run_attempt "$GITHUB_RUN_ATTEMPT" '{repository:$repository,workflow:"z5-frontend",conclusion:"failure",run_id:$run_id,run_attempt:$run_attempt}')
+          curl --silent --show-error --fail --retry 3 --max-time 30 --output /dev/null --json "$payload" "$WEBHOOK"
