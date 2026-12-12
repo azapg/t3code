@@ -86,3 +86,14 @@ class FrontendUpdate(unittest.TestCase):
         self.assertTrue((self.root / "actions-disabled").exists())
         self.assertFalse((self.root / "requested-version").exists())
         self.assertEqual((self.live / "index.html").read_text(), "working")
+
+    def test_pruned_worker_only_allowed_when_unreferenced(self):
+        manifest = json.loads(self.files[".vite/manifest.json"])
+        manifest["worker"] = {"file": "assets/worker.js", "isWorkerEntry": True}
+        self.files[".vite/manifest.json"] = json.dumps(manifest)
+        self.files["assets/app.js"] = 'new Worker("worker.js")'
+        with self.assertRaises(ValueError):
+            self.install()
+        self.files["assets/app.js"] = "app"
+        self.install()
+        self.assertEqual((self.live / "index.html").read_text(), "new")

@@ -66,6 +66,16 @@ def install(archive, live, version):
         if not manifest or "index.html" not in manifest:
             raise ValueError("Missing frontend entry")
         for item in manifest.values():
+            # T3's dropUnreferencedAssetsPlugin can prune a worker after Vite lists it.
+            worker = stage / item["file"]
+            if item.get("isWorkerEntry") and not worker.exists() and worker.resolve().is_relative_to(stage):
+                if not any(
+                    worker.name.encode() in source.read_bytes()
+                    for source in stage.rglob("*")
+                    if source.suffix in {".js", ".mjs", ".html", ".css", ".json", ".webmanifest"}
+                    and source != stage / ".vite/manifest.json"
+                ):
+                    continue
             for name in [item["file"], *item.get("css", []), *item.get("assets", [])]:
                 asset = stage / name
                 if not asset.resolve().is_relative_to(stage) or not asset.is_file():
