@@ -915,10 +915,10 @@ index 0ed67fe3d2..da4e3a8486 100644
          runtimeMode={props.runtimeMode}
          options={props.runtimeModeOptions}
 diff --git a/apps/web/src/components/chat/ModelPickerContent.tsx b/apps/web/src/components/chat/ModelPickerContent.tsx
-index eb1ec0e05e..6987fc2e7d 100644
+index aa6c745822..fc700ff3d6 100644
 --- a/apps/web/src/components/chat/ModelPickerContent.tsx
 +++ b/apps/web/src/components/chat/ModelPickerContent.tsx
-@@ -76,7 +76,7 @@ import {
+@@ -77,7 +77,7 @@ import {
  import { providerModelKey, sortProviderModelItems } from "../../modelOrdering";
  import { hasRuntimeModelCatalog } from "../../providerModels";
  
@@ -927,7 +927,7 @@ index eb1ec0e05e..6987fc2e7d 100644
    slug: string;
    name: string;
    shortName?: string;
-@@ -110,7 +110,7 @@ export function resolveModelPickerSelectedModel(input: {
+@@ -111,7 +111,7 @@ export function resolveModelPickerSelectedModel(input: {
    return input.options.find((option) => option.slug === input.model);
  }
  
@@ -936,7 +936,7 @@ index eb1ec0e05e..6987fc2e7d 100644
    readonly entry: ProviderInstanceEntry;
    readonly option: ModelEsque;
    readonly activeInstanceId: ProviderInstanceId;
-@@ -129,7 +129,7 @@ function shouldIncludeModelPickerOption(input: {
+@@ -130,7 +130,7 @@ function shouldIncludeModelPickerOption(input: {
    );
  }
  
@@ -945,7 +945,7 @@ index eb1ec0e05e..6987fc2e7d 100644
    entry: ProviderInstanceEntry,
    options: ReadonlyArray<ModelEsque>,
  ): boolean {
-@@ -183,7 +183,7 @@ function ModelListSeparator() {
+@@ -184,7 +184,7 @@ function ModelListSeparator() {
    return <div className="h-0.5" />;
  }
  
@@ -954,7 +954,7 @@ index eb1ec0e05e..6987fc2e7d 100644
    modelKeys: ReadonlyArray<string>,
    keybindings: ResolvedKeybindingsConfig,
    terminalOpen: boolean,
-@@ -203,7 +203,7 @@ function modelJumpLabelsByKey(
+@@ -204,7 +204,7 @@ function modelJumpLabelsByKey(
    return mapping.size > 0 ? mapping : EMPTY_MODEL_JUMP_LABELS;
  }
  
@@ -963,7 +963,7 @@ index eb1ec0e05e..6987fc2e7d 100644
    setupEntries,
    updateRequiredNotices,
    emptyLabel,
-@@ -274,7 +274,7 @@ function ModelPickerProviderNotices({
+@@ -275,7 +275,7 @@ function ModelPickerProviderNotices({
    );
  }
  
@@ -972,7 +972,7 @@ index eb1ec0e05e..6987fc2e7d 100644
    listRef,
    itemKeys,
    extraData,
-@@ -331,7 +331,11 @@ function ModelPickerList({
+@@ -332,7 +332,11 @@ function ModelPickerList({
  }
  
  // Capture gives picker shortcuts priority over the composer.
@@ -982,9 +982,9 @@ index eb1ec0e05e..6987fc2e7d 100644
 +}: {
 +  onKeyDown: (event: KeyboardEvent) => void;
 +}) {
+   const view = useOwnerWindow();
    const handleKeyDown = useEffectEvent(onKeyDown);
    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes a capture-phase window keydown listener for the picker's lifetime
-   useEffect(() => {
 diff --git a/apps/web/src/components/chat/ProviderModelPicker.tsx b/apps/web/src/components/chat/ProviderModelPicker.tsx
 index e20199114d..5c717ec95c 100644
 --- a/apps/web/src/components/chat/ProviderModelPicker.tsx
@@ -2313,15 +2313,13 @@ index 0000000000..9e12748154
 +  return counts;
 +}
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index 2b6c218229..d735558be7 100644
+index ec0989aee5..4c43ff41b8 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -23428,5 +23428,31 @@
+@@ -23482,6 +23482,32 @@
      ]
    ],
    "41c31c6ea26aba37": "Organisieren",
--  "cdba86ce40c29852": "Übergeben"
-+  "cdba86ce40c29852": "Übergeben",
 +  "10b8321eae857f7c": "Keine aktiven Threads entsprechen diesen Filtern",
 +  "051a13c8179900fe": "Keine Threads entsprechen diesen Filtern",
 +  "9d67576540538403": "Filter zurücksetzen",
@@ -2347,18 +2345,18 @@ index 2b6c218229..d735558be7 100644
 +  "d7f19b31d995af29": "Umgebung",
 +  "7f23ae0adfb15dd2": "Anbieter",
 +  "30bdad2f69e697bf": "Status",
-+  "040dbb6a0d6e3b78": "Beliebiger Status"
- }
++  "040dbb6a0d6e3b78": "Beliebiger Status",
+   "cdba86ce40c29852": "Übergeben",
+   "1957ad8996a70911": [
+     "In Warteschlange (#",
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index d992490322..f19e31bbdc 100644
+index d245ecfcb2..8682c6f655 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -23058,5 +23058,31 @@
+@@ -23112,6 +23112,32 @@
      ]
    ],
    "41c31c6ea26aba37": "Organize",
--  "cdba86ce40c29852": "Hand off"
-+  "cdba86ce40c29852": "Hand off",
 +  "10b8321eae857f7c": "No active threads match these filters",
 +  "051a13c8179900fe": "No threads match these filters",
 +  "9d67576540538403": "Reset filters",
@@ -2384,18 +2382,18 @@ index d992490322..f19e31bbdc 100644
 +  "d7f19b31d995af29": "Environment",
 +  "7f23ae0adfb15dd2": "Provider",
 +  "30bdad2f69e697bf": "Status",
-+  "040dbb6a0d6e3b78": "Any status"
- }
++  "040dbb6a0d6e3b78": "Any status",
+   "cdba86ce40c29852": "Hand off",
+   "1957ad8996a70911": [
+     "Queued (#",
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 2052651b55..c4c39b9407 100644
+index 79a8413e4d..bd57f0415a 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -23358,5 +23358,31 @@
+@@ -23412,6 +23412,32 @@
      ]
    ],
    "41c31c6ea26aba37": "Organizar",
--  "cdba86ce40c29852": "Transferir"
-+  "cdba86ce40c29852": "Transferir",
 +  "10b8321eae857f7c": "Ningún hilo activo coincide con estos filtros",
 +  "051a13c8179900fe": "Ningún hilo coincide con estos filtros",
 +  "9d67576540538403": "Restablecer filtros",
@@ -2421,18 +2419,18 @@ index 2052651b55..c4c39b9407 100644
 +  "d7f19b31d995af29": "Entorno",
 +  "7f23ae0adfb15dd2": "Proveedor",
 +  "30bdad2f69e697bf": "Estado",
-+  "040dbb6a0d6e3b78": "Cualquier estado"
- }
++  "040dbb6a0d6e3b78": "Cualquier estado",
+   "cdba86ce40c29852": "Transferir",
+   "1957ad8996a70911": [
+     "En cola (#",
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 53b306ea5c..b2a203e638 100644
+index 8b1cf7e7b3..d76ce610c8 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -23465,5 +23465,31 @@
+@@ -23519,6 +23519,32 @@
      ]
    ],
    "41c31c6ea26aba37": "Organiser",
--  "cdba86ce40c29852": "Transférer"
-+  "cdba86ce40c29852": "Transférer",
 +  "10b8321eae857f7c": "Aucun fil actif ne correspond à ces filtres",
 +  "051a13c8179900fe": "Aucun fil ne correspond à ces filtres",
 +  "9d67576540538403": "Réinitialiser les filtres",
@@ -2458,18 +2456,18 @@ index 53b306ea5c..b2a203e638 100644
 +  "d7f19b31d995af29": "Environnement",
 +  "7f23ae0adfb15dd2": "Fournisseur",
 +  "30bdad2f69e697bf": "État",
-+  "040dbb6a0d6e3b78": "Tous les états"
- }
++  "040dbb6a0d6e3b78": "Tous les états",
+   "cdba86ce40c29852": "Transférer",
+   "1957ad8996a70911": [
+     "En file d’attente (#",
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index 1bc3d5b0f5..a5f0715c00 100644
+index fab178459b..061aed61d5 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -22321,5 +22321,31 @@
+@@ -22372,6 +22372,32 @@
      ["count", "plural", { "other": ["プルリクエストのあるスレッド ", ["shown"], " 件"] }]
    ],
    "41c31c6ea26aba37": "整理",
--  "cdba86ce40c29852": "引き継ぐ"
-+  "cdba86ce40c29852": "引き継ぐ",
 +  "10b8321eae857f7c": "条件に一致するアクティブなスレッドはありません",
 +  "051a13c8179900fe": "条件に一致するスレッドはありません",
 +  "9d67576540538403": "フィルターをリセット",
@@ -2495,18 +2493,18 @@ index 1bc3d5b0f5..a5f0715c00 100644
 +  "d7f19b31d995af29": "環境",
 +  "7f23ae0adfb15dd2": "プロバイダー",
 +  "30bdad2f69e697bf": "ステータス",
-+  "040dbb6a0d6e3b78": "すべてのステータス"
- }
++  "040dbb6a0d6e3b78": "すべてのステータス",
+   "cdba86ce40c29852": "引き継ぐ",
+   "1957ad8996a70911": [
+     "キュー内 (#",
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index a0c6b15908..5fbcc21051 100644
+index 2ae70d4c15..ba9a27caf6 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -22154,5 +22154,31 @@
+@@ -22205,6 +22205,32 @@
      ["count", "plural", { "other": ["풀 리퀘스트가 있는 스레드 ", ["shown"], "개"] }]
    ],
    "41c31c6ea26aba37": "분류",
--  "cdba86ce40c29852": "전달"
-+  "cdba86ce40c29852": "전달",
 +  "10b8321eae857f7c": "이 필터와 일치하는 활성 스레드가 없습니다",
 +  "051a13c8179900fe": "이 필터와 일치하는 스레드가 없습니다",
 +  "9d67576540538403": "필터 초기화",
@@ -2532,18 +2530,18 @@ index a0c6b15908..5fbcc21051 100644
 +  "d7f19b31d995af29": "환경",
 +  "7f23ae0adfb15dd2": "제공업체",
 +  "30bdad2f69e697bf": "상태",
-+  "040dbb6a0d6e3b78": "모든 상태"
- }
++  "040dbb6a0d6e3b78": "모든 상태",
+   "cdba86ce40c29852": "전달",
+   "1957ad8996a70911": [
+     "대기열에 있음 (#",
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index ec984ddf5e..797ef8c23d 100644
+index 9898fa1051..25c5609997 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -25000,5 +25000,31 @@
+@@ -25060,6 +25060,32 @@
      ]
    ],
    "41c31c6ea26aba37": "Organizuj",
--  "cdba86ce40c29852": "Przekaż"
-+  "cdba86ce40c29852": "Przekaż",
 +  "10b8321eae857f7c": "No active threads match these filters",
 +  "051a13c8179900fe": "No threads match these filters",
 +  "9d67576540538403": "Reset filters",
@@ -2569,18 +2567,18 @@ index ec984ddf5e..797ef8c23d 100644
 +  "d7f19b31d995af29": "Environment",
 +  "7f23ae0adfb15dd2": "Provider",
 +  "30bdad2f69e697bf": "Status",
-+  "040dbb6a0d6e3b78": "Any status"
- }
++  "040dbb6a0d6e3b78": "Any status",
+   "cdba86ce40c29852": "Przekaż",
+   "1957ad8996a70911": [
+     "W kolejce (#",
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index a1a6a64cd4..5b31fc47ec 100644
+index dea18301c6..6b068991e1 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -23366,5 +23366,31 @@
+@@ -23420,6 +23420,32 @@
      ]
    ],
    "41c31c6ea26aba37": "Organizar",
--  "cdba86ce40c29852": "Transferir"
-+  "cdba86ce40c29852": "Transferir",
 +  "10b8321eae857f7c": "Nenhuma conversa ativa corresponde a estes filtros",
 +  "051a13c8179900fe": "Nenhuma conversa corresponde a estes filtros",
 +  "9d67576540538403": "Redefinir filtros",
@@ -2606,18 +2604,18 @@ index a1a6a64cd4..5b31fc47ec 100644
 +  "d7f19b31d995af29": "Ambiente",
 +  "7f23ae0adfb15dd2": "Provedor",
 +  "30bdad2f69e697bf": "Status",
-+  "040dbb6a0d6e3b78": "Qualquer status"
- }
++  "040dbb6a0d6e3b78": "Qualquer status",
+   "cdba86ce40c29852": "Transferir",
+   "1957ad8996a70911": [
+     "Na fila (#",
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 3b61264814..a7ad2f153c 100644
+index 8c2ac0698d..9e76e8cc62 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -24846,5 +24846,31 @@
+@@ -24906,6 +24906,32 @@
      ]
    ],
    "41c31c6ea26aba37": "Упорядочить",
--  "cdba86ce40c29852": "Передать"
-+  "cdba86ce40c29852": "Передать",
 +  "10b8321eae857f7c": "Нет активных веток, соответствующих этим фильтрам",
 +  "051a13c8179900fe": "Нет веток, соответствующих этим фильтрам",
 +  "9d67576540538403": "Сбросить фильтры",
@@ -2643,18 +2641,18 @@ index 3b61264814..a7ad2f153c 100644
 +  "d7f19b31d995af29": "Среда",
 +  "7f23ae0adfb15dd2": "Провайдер",
 +  "30bdad2f69e697bf": "Статус",
-+  "040dbb6a0d6e3b78": "Любой статус"
- }
++  "040dbb6a0d6e3b78": "Любой статус",
+   "cdba86ce40c29852": "Передать",
+   "1957ad8996a70911": [
+     "В очереди (#",
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 637db199cd..f1ee07b512 100644
+index 64e66970a1..565ce81f8e 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -23199,5 +23199,31 @@
+@@ -23253,6 +23253,32 @@
      ]
    ],
    "41c31c6ea26aba37": "Organisera",
--  "cdba86ce40c29852": "Lämna över"
-+  "cdba86ce40c29852": "Lämna över",
 +  "10b8321eae857f7c": "Inga aktiva trådar matchar dessa filter",
 +  "051a13c8179900fe": "Inga trådar matchar dessa filter",
 +  "9d67576540538403": "Återställ filter",
@@ -2680,18 +2678,18 @@ index 637db199cd..f1ee07b512 100644
 +  "d7f19b31d995af29": "Miljö",
 +  "7f23ae0adfb15dd2": "Leverantör",
 +  "30bdad2f69e697bf": "Status",
-+  "040dbb6a0d6e3b78": "Valfri status"
- }
++  "040dbb6a0d6e3b78": "Valfri status",
+   "cdba86ce40c29852": "Lämna över",
+   "1957ad8996a70911": [
+     "I kö (#",
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index c993696241..391d3bb96c 100644
+index a0e9e9c02d..7d23af0f22 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -21776,5 +21776,31 @@
+@@ -21828,6 +21828,32 @@
    "4412f47232ce48f8": "移交",
    "079c938b15263152": [["count", "plural", { "other": [["shown"], "个包含拉取请求的线程"] }]],
    "41c31c6ea26aba37": "整理",
--  "cdba86ce40c29852": "交接"
-+  "cdba86ce40c29852": "交接",
 +  "10b8321eae857f7c": "没有符合这些筛选条件的活跃会话",
 +  "051a13c8179900fe": "没有符合这些筛选条件的会话",
 +  "9d67576540538403": "重置筛选条件",
@@ -2717,8 +2715,10 @@ index c993696241..391d3bb96c 100644
 +  "d7f19b31d995af29": "环境",
 +  "7f23ae0adfb15dd2": "提供商",
 +  "30bdad2f69e697bf": "状态",
-+  "040dbb6a0d6e3b78": "任意状态"
- }
++  "040dbb6a0d6e3b78": "任意状态",
+   "cdba86ce40c29852": "交接",
+   "1957ad8996a70911": [
+     "排队中 (#",
 diff --git a/apps/web/src/mods/ComposerEffortSlider.tsx b/apps/web/src/mods/ComposerEffortSlider.tsx
 new file mode 100644
 index 0000000000..d2dcbe0c4b
@@ -2973,10 +2973,10 @@ index 0000000000..d2dcbe0c4b
 +}
 diff --git a/apps/web/src/mods/MinimalModelPickerContent.tsx b/apps/web/src/mods/MinimalModelPickerContent.tsx
 new file mode 100644
-index 0000000000..f79ef4be1b
+index 0000000000..4fbc80b7e9
 --- /dev/null
 +++ b/apps/web/src/mods/MinimalModelPickerContent.tsx
-@@ -0,0 +1,1032 @@
+@@ -0,0 +1,1034 @@
 +import {
 +  ANTIGRAVITY_DEFAULT_MODEL,
 +  MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
@@ -3006,6 +3006,7 @@ index 0000000000..f79ef4be1b
 +import { cn } from "~/lib/utils";
 +import { isCommandPaletteOpen } from "../commandPaletteBus";
 +import { modelPickerJumpIndexFromCommand, resolveShortcutCommand } from "../keybindings";
++import { useOwnerWindow } from "../lib/ownerWindow";
 +import { registerModelPickerContent } from "../modelPickerVisibility";
 +import { providerModelKey } from "../modelOrdering";
 +import {
@@ -3142,21 +3143,21 @@ index 0000000000..f79ef4be1b
 +  );
 +}
 +
-+function useModifierHeld() {
++function useModifierHeld(ownerWindow: Window) {
 +  const [held, setHeld] = useState(false);
 +  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks Ctrl/Cmd for the jump hints while the picker is open
 +  useEffect(() => {
 +    const update = (event: KeyboardEvent) => setHeld(event.ctrlKey || event.metaKey);
 +    const clear = () => setHeld(false);
-+    window.addEventListener("keydown", update, true);
-+    window.addEventListener("keyup", update, true);
-+    window.addEventListener("blur", clear);
++    ownerWindow.addEventListener("keydown", update, true);
++    ownerWindow.addEventListener("keyup", update, true);
++    ownerWindow.addEventListener("blur", clear);
 +    return () => {
-+      window.removeEventListener("keydown", update, true);
-+      window.removeEventListener("keyup", update, true);
-+      window.removeEventListener("blur", clear);
++      ownerWindow.removeEventListener("keydown", update, true);
++      ownerWindow.removeEventListener("keyup", update, true);
++      ownerWindow.removeEventListener("blur", clear);
 +    };
-+  }, []);
++  }, [ownerWindow]);
 +  return held;
 +}
 +
@@ -3174,14 +3175,15 @@ index 0000000000..f79ef4be1b
 +    onRequestClose,
 +    onOpenProviderSetup,
 +  } = props;
++  const ownerWindow = useOwnerWindow();
 +  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes this picker's mount to global keydown handlers
-+  useLayoutEffect(() => registerModelPickerContent(), []);
++  useLayoutEffect(() => registerModelPickerContent(ownerWindow.document), [ownerWindow]);
 +  const listRef = useRef<LegendListRef | null>(null);
 +  const highlightedKeyRef = useRef<string | null>(null);
 +  const [searchQuery, setSearchQuery] = useState("");
 +  const [prefs, setPrefsState] = useState(readPrefs);
 +  const [providerFilter, setProviderFilter] = useState<ProviderInstanceId | null>(null);
-+  const modifierHeld = useModifierHeld();
++  const modifierHeld = useModifierHeld(ownerWindow);
 +  const serverKeybindings = useAtomValue(primaryServerKeybindingsAtom);
 +  const keybindings = props.keybindings ?? serverKeybindings;
 +  const { favorites } = useEnvironmentModelPreferences(props.environmentId);
