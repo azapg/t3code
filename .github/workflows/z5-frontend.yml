@@ -49,19 +49,16 @@ jobs:
       T3CODE_WEB_SOURCEMAP: "false"
       NODE_OPTIONS: --max-old-space-size=8192
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          sparse-checkout: z5/frontend
-          persist-credentials: false
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          repository: pingdotgg/t3code
-          ref: refs/tags/v${{ needs.plan.outputs.version }}
-          path: upstream
-          persist-credentials: false
+      - name: Fetch the patch and upstream release without vendored submodules
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/z5/frontend/frontend.patch?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > frontend.patch
+          git clone --depth 1 --single-branch --branch "v$APP_VERSION" --no-recurse-submodules --filter=blob:none --sparse https://github.com/pingdotgg/t3code.git upstream
+          git -C upstream sparse-checkout set --no-cone '/*' '!/.repos/'
       - name: Apply Z5 customizations
         working-directory: upstream
-        run: git apply ../z5/frontend/frontend.patch
+        run: git apply ../frontend.patch
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version-file: upstream/package.json
