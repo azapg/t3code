@@ -120,8 +120,9 @@ jobs:
     steps:
       - name: Notify T3 Code
         env:
+          VERSION: ${{ needs.plan.outputs.version || inputs.version || github.run_id }}
           WEBHOOK: ${{ secrets.Z5_FRONTEND_WEBHOOK }}
         run: |
           set -euo pipefail
-          payload=$(jq -cn --arg repository "$GITHUB_REPOSITORY" --arg run_id "$GITHUB_RUN_ID" --arg run_attempt "$GITHUB_RUN_ATTEMPT" '{repository:$repository,workflow:"z5-frontend",conclusion:"failure",run_id:$run_id,run_attempt:$run_attempt}')
+          payload=$(jq -cn --arg build "$VERSION-$GITHUB_SHA" --arg repository "$GITHUB_REPOSITORY" --arg run_id "$GITHUB_RUN_ID" --arg run_attempt "$GITHUB_RUN_ATTEMPT" '{build:$build,repository:$repository,workflow:"z5-frontend",conclusion:"failure",run_id:$run_id,run_attempt:$run_attempt}')
           curl --silent --show-error --fail --retry 3 --max-time 30 --output /dev/null --json "$payload" "$WEBHOOK"

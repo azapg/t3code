@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for a verified Z5 frontend matching T3 Code
+ConditionPathExists=%h/Projects/Z5/z5/frontend/dist/index.html
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/.local/lib/z5/update.py %h/Projects/Z5/z5/frontend/dist
+TimeoutStartSec=5min
+Nice=15
+IOSchedulingClass=idle
+UMask=0077

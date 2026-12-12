@@ -1,1 +1,4 @@
 /dist/
+/.z5-previous/
+/.z5-stage-*/
+__pycache__/

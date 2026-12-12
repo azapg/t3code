@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for a Z5 frontend after login and every 15 minutes
+
+[Timer]
+OnStartupSec=2min
+OnUnitInactiveSec=15min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
