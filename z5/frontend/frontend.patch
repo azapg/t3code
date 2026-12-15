@@ -221,15 +221,15 @@ index 9b98c032b9..3844cf68ab 100644
 +  });
  });
 diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
-index e1fd351552..fd64a7e6bb 100644
+index bf447d2..c584e74 100644
 --- a/apps/web/src/components/Sidebar.tsx
 +++ b/apps/web/src/components/Sidebar.tsx
 @@ -1,3 +1,4 @@
 +import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
  import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
- import { msg, T, useGT, useMessages, plural, part } from "gt-react";
- import { m } from "../i18n/messages";
-@@ -41,6 +42,7 @@ import {
+ import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
+ import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
+@@ -40,6 +41,7 @@ import {
  } from "@t3tools/client-runtime/state/thread-inbox";
  import {
    deriveThreadListShelves,
@@ -407,7 +407,7 @@ index e1fd351552..fd64a7e6bb 100644
      serverConfigs,
      projectGroups,
      environmentLabelById,
-@@ -984,6 +1017,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -985,6 +1018,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
    const messages = useMessages();
    const {
      projects,
@@ -415,7 +415,7 @@ index e1fd351552..fd64a7e6bb 100644
      serverConfigs,
      projectGroups,
      environmentLabelById,
-@@ -1095,6 +1129,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1097,6 +1131,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
    const projectGroupsRef = useRef(projectGroups);
    const persistedProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
    const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
@@ -436,7 +436,7 @@ index e1fd351552..fd64a7e6bb 100644
    const allProjectSnapshotsReady = useAllEnvironmentProjectSnapshotsReady();
    const allProjectConfigsReady = useAtomValue(environmentProjects.projectConfigsReadyAtom);
    // Hold dropped rows until server placement is confirmed; block another pickup from replacing the hold.
-@@ -1173,6 +1221,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1175,6 +1223,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      setPersistedProjectScopeKeys(keys);
      scrollSidebarToTop(sidebarContentRef.current);
    });
@@ -463,7 +463,7 @@ index e1fd351552..fd64a7e6bb 100644
    // A scope whose project is gone reads as all projects once every snapshot has
    // loaded. The stored keys are left alone, so the scope returns with its project.
    // An archived project's scope reads as all projects, matching the menu.
-@@ -1187,8 +1255,32 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1189,8 +1257,32 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      settings: projectGroupingSettings,
      canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
    });
@@ -496,7 +496,7 @@ index e1fd351552..fd64a7e6bb 100644
    const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
    const listedThreads =
      promotingDraftThreadKeys.length === 0
-@@ -1198,6 +1290,46 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1200,6 +1292,46 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
              ? asLaunchingThread(thread)
              : thread,
          );
@@ -543,7 +543,7 @@ index e1fd351552..fd64a7e6bb 100644
    const routeRowThreadKey =
      routeThreadRef === null
        ? null
-@@ -1226,6 +1358,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1228,6 +1360,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      routeKeyInPlace,
      isSearching: isSearchingThreads,
      scopedProjectKeys: chosenScopeProjectKeys,
@@ -552,7 +552,7 @@ index e1fd351552..fd64a7e6bb 100644
      delegatedUnderParent,
      // An unsent draft's key names no thread, so it never scans the list.
      findThread: (key) =>
-@@ -1234,7 +1368,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1236,7 +1370,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
          : undefined,
    });
    const projectScopeKeys = revealWidensScope ? [] : chosenProjectScopeKeys;
@@ -560,7 +560,7 @@ index e1fd351552..fd64a7e6bb 100644
    const toggleProjectScopeKey = useStableCallback((key: string) =>
      setProjectScopeKeys(
        projectScopeKeys.includes(key)
-@@ -1242,16 +1375,29 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1244,16 +1377,29 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
          : [...projectScopeKeys, key],
      ),
    );
@@ -594,7 +594,7 @@ index e1fd351552..fd64a7e6bb 100644
    const revealActiveRow = useActiveRowReveal(routeReveal, routeRevealKey, routeKeyInPlace);
    const [departingThreadKey, setDepartingThreadKey] = useState<string | null>(null);
    if (departingThreadKey !== null && departingThreadKey !== routeThreadKey) {
-@@ -1264,17 +1410,38 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1266,17 +1412,38 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
    const rowLayout = resolveSidebarRowLayout(storedRowLayout);
    const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
    const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
@@ -636,7 +636,7 @@ index e1fd351552..fd64a7e6bb 100644
      ...(scopedProjectGroups.length === 0
        ? {}
        : { projectIdsByEnvironment: groupProjectIdsByEnvironment(scopedProjectRefs) }),
-@@ -1282,6 +1449,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1284,6 +1451,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
        ? {}
        : { environmentLabels: searchEnvironmentLabels }),
    });
@@ -644,7 +644,7 @@ index e1fd351552..fd64a7e6bb 100644
    const routeDraftIdForRows = routeTarget?.kind === "draft" ? routeTarget.draftId : null;
    const draftTerminalLabels = useDraftTerminalLabels();
  
-@@ -1416,8 +1584,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1418,8 +1586,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      pinnedKeysById,
      activeKeysById,
    } = useSidebarThreads({
@@ -658,7 +658,7 @@ index e1fd351552..fd64a7e6bb 100644
      serverConfigs,
      connectedEnvironmentIds,
      optimisticDrop,
-@@ -1432,7 +1604,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1434,7 +1606,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
          : scopedProjectGroups
        : null,
      keepEmptyFolders: (group) =>
@@ -667,7 +667,7 @@ index e1fd351552..fd64a7e6bb 100644
    });
  
    const setThreadGroups = useSetThreadGroups();
-@@ -1569,6 +1741,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1572,6 +1744,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      scopedProjectKeys,
      routeDraftIdForRows,
      draftTerminalLabels,
@@ -676,7 +676,7 @@ index e1fd351552..fd64a7e6bb 100644
    );
    // Draft rows sit above the threads, so jumps and traversal reach them first.
    // Search hides them, so they drop out while it is open.
-@@ -2337,18 +2511,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -2340,18 +2514,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      !hasProjectFolders &&
      pinnedThreads.length + activeThreads.length + workingThreads.length + snoozedThreads.length ===
        0 &&
@@ -706,7 +706,7 @@ index e1fd351552..fd64a7e6bb 100644
    );
    const sidebarListItemsFresh = ((): readonly SidebarListItem[] => {
      const rowsOf = (
-@@ -3592,21 +3768,39 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3622,21 +3798,39 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
          fixedHeader={
            <SidebarGroup className="z-[1]">
              <SidebarThreadHeader
@@ -761,7 +761,7 @@ index e1fd351552..fd64a7e6bb 100644
                }
                onNewThread={handleNewThreadClick}
                newThreadDisabled={projects.length === 0}
-@@ -3720,7 +3914,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3750,7 +3944,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                </p>
              )
            ) : null}
@@ -770,7 +770,7 @@ index e1fd351552..fd64a7e6bb 100644
            {showEmptyState ? (
              <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
                {projects.length === 0 ? (
-@@ -3737,6 +3931,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3767,6 +3961,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                      <T>Add project</T>
                    </button>
                  </>
@@ -986,11 +986,11 @@ index aa6c745822..fc700ff3d6 100644
    const handleKeyDown = useEffectEvent(onKeyDown);
    // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes a capture-phase window keydown listener for the picker's lifetime
 diff --git a/apps/web/src/components/chat/ProviderModelPicker.tsx b/apps/web/src/components/chat/ProviderModelPicker.tsx
-index e20199114d..5c717ec95c 100644
+index f8d8e3b..d85ecb7 100644
 --- a/apps/web/src/components/chat/ProviderModelPicker.tsx
 +++ b/apps/web/src/components/chat/ProviderModelPicker.tsx
-@@ -21,7 +21,8 @@ import { Badge } from "../ui/badge";
- import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+@@ -22,7 +22,8 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+ import { isElementOfAnyWindow } from "~/lib/ownerWindow";
  import { cn } from "~/lib/utils";
  import { useMediaQuery } from "../../hooks/useMediaQuery";
 -import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
@@ -999,7 +999,7 @@ index e20199114d..5c717ec95c 100644
  import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
  import { ChatGptSharingControl } from "./ChatGptSharingControl";
  import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
-@@ -303,7 +304,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -309,7 +310,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    } as const;
  
    const picker = (
@@ -1008,7 +1008,7 @@ index e20199114d..5c717ec95c 100644
        searchInputRef={searchInputRef}
        environmentId={props.environmentId}
        workspaceCwd={props.workspaceCwd ?? null}
-@@ -516,7 +517,11 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -522,7 +523,11 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
              </div>
            </DockedPickerContext>
          ) : (
@@ -2313,12 +2313,10 @@ index 0000000000..9e12748154
 +  return counts;
 +}
 diff --git a/apps/web/src/i18n/translations/de.json b/apps/web/src/i18n/translations/de.json
-index ec0989aee5..4c43ff41b8 100644
+index 9aa71eb..642e37c 100644
 --- a/apps/web/src/i18n/translations/de.json
 +++ b/apps/web/src/i18n/translations/de.json
-@@ -23482,6 +23482,32 @@
-     ]
-   ],
+@@ -23519,2 +23519,28 @@
    "41c31c6ea26aba37": "Organisieren",
 +  "10b8321eae857f7c": "Keine aktiven Threads entsprechen diesen Filtern",
 +  "051a13c8179900fe": "Keine Threads entsprechen diesen Filtern",
@@ -2347,15 +2345,11 @@ index ec0989aee5..4c43ff41b8 100644
 +  "30bdad2f69e697bf": "Status",
 +  "040dbb6a0d6e3b78": "Beliebiger Status",
    "cdba86ce40c29852": "Übergeben",
-   "1957ad8996a70911": [
-     "In Warteschlange (#",
 diff --git a/apps/web/src/i18n/translations/en.json b/apps/web/src/i18n/translations/en.json
-index d245ecfcb2..8682c6f655 100644
+index aeaa691..21dc076 100644
 --- a/apps/web/src/i18n/translations/en.json
 +++ b/apps/web/src/i18n/translations/en.json
-@@ -23112,6 +23112,32 @@
-     ]
-   ],
+@@ -23144,2 +23144,28 @@
    "41c31c6ea26aba37": "Organize",
 +  "10b8321eae857f7c": "No active threads match these filters",
 +  "051a13c8179900fe": "No threads match these filters",
@@ -2384,15 +2378,11 @@ index d245ecfcb2..8682c6f655 100644
 +  "30bdad2f69e697bf": "Status",
 +  "040dbb6a0d6e3b78": "Any status",
    "cdba86ce40c29852": "Hand off",
-   "1957ad8996a70911": [
-     "Queued (#",
 diff --git a/apps/web/src/i18n/translations/es.json b/apps/web/src/i18n/translations/es.json
-index 79a8413e4d..bd57f0415a 100644
+index 418c2b1..ee2df27 100644
 --- a/apps/web/src/i18n/translations/es.json
 +++ b/apps/web/src/i18n/translations/es.json
-@@ -23412,6 +23412,32 @@
-     ]
-   ],
+@@ -23444,2 +23444,28 @@
    "41c31c6ea26aba37": "Organizar",
 +  "10b8321eae857f7c": "Ningún hilo activo coincide con estos filtros",
 +  "051a13c8179900fe": "Ningún hilo coincide con estos filtros",
@@ -2421,15 +2411,11 @@ index 79a8413e4d..bd57f0415a 100644
 +  "30bdad2f69e697bf": "Estado",
 +  "040dbb6a0d6e3b78": "Cualquier estado",
    "cdba86ce40c29852": "Transferir",
-   "1957ad8996a70911": [
-     "En cola (#",
 diff --git a/apps/web/src/i18n/translations/fr.json b/apps/web/src/i18n/translations/fr.json
-index 8b1cf7e7b3..d76ce610c8 100644
+index 8a4695c..0744d09 100644
 --- a/apps/web/src/i18n/translations/fr.json
 +++ b/apps/web/src/i18n/translations/fr.json
-@@ -23519,6 +23519,32 @@
-     ]
-   ],
+@@ -23552,2 +23552,28 @@
    "41c31c6ea26aba37": "Organiser",
 +  "10b8321eae857f7c": "Aucun fil actif ne correspond à ces filtres",
 +  "051a13c8179900fe": "Aucun fil ne correspond à ces filtres",
@@ -2458,15 +2444,11 @@ index 8b1cf7e7b3..d76ce610c8 100644
 +  "30bdad2f69e697bf": "État",
 +  "040dbb6a0d6e3b78": "Tous les états",
    "cdba86ce40c29852": "Transférer",
-   "1957ad8996a70911": [
-     "En file d’attente (#",
 diff --git a/apps/web/src/i18n/translations/ja.json b/apps/web/src/i18n/translations/ja.json
-index fab178459b..061aed61d5 100644
+index 42f462b..909ae22 100644
 --- a/apps/web/src/i18n/translations/ja.json
 +++ b/apps/web/src/i18n/translations/ja.json
-@@ -22372,6 +22372,32 @@
-     ["count", "plural", { "other": ["プルリクエストのあるスレッド ", ["shown"], " 件"] }]
-   ],
+@@ -22409,2 +22409,28 @@
    "41c31c6ea26aba37": "整理",
 +  "10b8321eae857f7c": "条件に一致するアクティブなスレッドはありません",
 +  "051a13c8179900fe": "条件に一致するスレッドはありません",
@@ -2495,15 +2477,11 @@ index fab178459b..061aed61d5 100644
 +  "30bdad2f69e697bf": "ステータス",
 +  "040dbb6a0d6e3b78": "すべてのステータス",
    "cdba86ce40c29852": "引き継ぐ",
-   "1957ad8996a70911": [
-     "キュー内 (#",
 diff --git a/apps/web/src/i18n/translations/ko.json b/apps/web/src/i18n/translations/ko.json
-index 2ae70d4c15..ba9a27caf6 100644
+index 50eae7a..f9f18aa 100644
 --- a/apps/web/src/i18n/translations/ko.json
 +++ b/apps/web/src/i18n/translations/ko.json
-@@ -22205,6 +22205,32 @@
-     ["count", "plural", { "other": ["풀 리퀘스트가 있는 스레드 ", ["shown"], "개"] }]
-   ],
+@@ -22236,2 +22236,28 @@
    "41c31c6ea26aba37": "분류",
 +  "10b8321eae857f7c": "이 필터와 일치하는 활성 스레드가 없습니다",
 +  "051a13c8179900fe": "이 필터와 일치하는 스레드가 없습니다",
@@ -2532,15 +2510,11 @@ index 2ae70d4c15..ba9a27caf6 100644
 +  "30bdad2f69e697bf": "상태",
 +  "040dbb6a0d6e3b78": "모든 상태",
    "cdba86ce40c29852": "전달",
-   "1957ad8996a70911": [
-     "대기열에 있음 (#",
 diff --git a/apps/web/src/i18n/translations/pl.json b/apps/web/src/i18n/translations/pl.json
-index 9898fa1051..25c5609997 100644
+index 9139013..e797cec 100644
 --- a/apps/web/src/i18n/translations/pl.json
 +++ b/apps/web/src/i18n/translations/pl.json
-@@ -25060,6 +25060,32 @@
-     ]
-   ],
+@@ -25125,2 +25125,28 @@
    "41c31c6ea26aba37": "Organizuj",
 +  "10b8321eae857f7c": "No active threads match these filters",
 +  "051a13c8179900fe": "No threads match these filters",
@@ -2569,15 +2543,11 @@ index 9898fa1051..25c5609997 100644
 +  "30bdad2f69e697bf": "Status",
 +  "040dbb6a0d6e3b78": "Any status",
    "cdba86ce40c29852": "Przekaż",
-   "1957ad8996a70911": [
-     "W kolejce (#",
 diff --git a/apps/web/src/i18n/translations/pt-BR.json b/apps/web/src/i18n/translations/pt-BR.json
-index dea18301c6..6b068991e1 100644
+index 6a2e6e6..139b994 100644
 --- a/apps/web/src/i18n/translations/pt-BR.json
 +++ b/apps/web/src/i18n/translations/pt-BR.json
-@@ -23420,6 +23420,32 @@
-     ]
-   ],
+@@ -23453,2 +23453,28 @@
    "41c31c6ea26aba37": "Organizar",
 +  "10b8321eae857f7c": "Nenhuma conversa ativa corresponde a estes filtros",
 +  "051a13c8179900fe": "Nenhuma conversa corresponde a estes filtros",
@@ -2606,15 +2576,11 @@ index dea18301c6..6b068991e1 100644
 +  "30bdad2f69e697bf": "Status",
 +  "040dbb6a0d6e3b78": "Qualquer status",
    "cdba86ce40c29852": "Transferir",
-   "1957ad8996a70911": [
-     "Na fila (#",
 diff --git a/apps/web/src/i18n/translations/ru.json b/apps/web/src/i18n/translations/ru.json
-index 8c2ac0698d..9e76e8cc62 100644
+index e2cad47..009f96a 100644
 --- a/apps/web/src/i18n/translations/ru.json
 +++ b/apps/web/src/i18n/translations/ru.json
-@@ -24906,6 +24906,32 @@
-     ]
-   ],
+@@ -24969,2 +24969,28 @@
    "41c31c6ea26aba37": "Упорядочить",
 +  "10b8321eae857f7c": "Нет активных веток, соответствующих этим фильтрам",
 +  "051a13c8179900fe": "Нет веток, соответствующих этим фильтрам",
@@ -2643,15 +2609,11 @@ index 8c2ac0698d..9e76e8cc62 100644
 +  "30bdad2f69e697bf": "Статус",
 +  "040dbb6a0d6e3b78": "Любой статус",
    "cdba86ce40c29852": "Передать",
-   "1957ad8996a70911": [
-     "В очереди (#",
 diff --git a/apps/web/src/i18n/translations/sv.json b/apps/web/src/i18n/translations/sv.json
-index 64e66970a1..565ce81f8e 100644
+index a677312..3d71003 100644
 --- a/apps/web/src/i18n/translations/sv.json
 +++ b/apps/web/src/i18n/translations/sv.json
-@@ -23253,6 +23253,32 @@
-     ]
-   ],
+@@ -23285,2 +23285,28 @@
    "41c31c6ea26aba37": "Organisera",
 +  "10b8321eae857f7c": "Inga aktiva trådar matchar dessa filter",
 +  "051a13c8179900fe": "Inga trådar matchar dessa filter",
@@ -2680,15 +2642,11 @@ index 64e66970a1..565ce81f8e 100644
 +  "30bdad2f69e697bf": "Status",
 +  "040dbb6a0d6e3b78": "Valfri status",
    "cdba86ce40c29852": "Lämna över",
-   "1957ad8996a70911": [
-     "I kö (#",
 diff --git a/apps/web/src/i18n/translations/zh.json b/apps/web/src/i18n/translations/zh.json
-index a0e9e9c02d..7d23af0f22 100644
+index 28988f2..961a1c8 100644
 --- a/apps/web/src/i18n/translations/zh.json
 +++ b/apps/web/src/i18n/translations/zh.json
-@@ -21828,6 +21828,32 @@
-   "4412f47232ce48f8": "移交",
-   "079c938b15263152": [["count", "plural", { "other": [["shown"], "个包含拉取请求的线程"] }]],
+@@ -21859,2 +21859,28 @@
    "41c31c6ea26aba37": "整理",
 +  "10b8321eae857f7c": "没有符合这些筛选条件的活跃会话",
 +  "051a13c8179900fe": "没有符合这些筛选条件的会话",
@@ -2717,8 +2675,6 @@ index a0e9e9c02d..7d23af0f22 100644
 +  "30bdad2f69e697bf": "状态",
 +  "040dbb6a0d6e3b78": "任意状态",
    "cdba86ce40c29852": "交接",
-   "1957ad8996a70911": [
-     "排队中 (#",
 diff --git a/apps/web/src/mods/ComposerEffortSlider.tsx b/apps/web/src/mods/ComposerEffortSlider.tsx
 new file mode 100644
 index 0000000000..d2dcbe0c4b
@@ -4431,11 +4387,10 @@ index 800faaf72c..7bc4e45541 100644
  
  describe("runningSubagentCount", () => {
 diff --git a/packages/shared/src/usageLimits.test.ts b/packages/shared/src/usageLimits.test.ts
-index babc67405a..6a401bf0cc 100644
+index 5b50e62..25ad5c5 100644
 --- a/packages/shared/src/usageLimits.test.ts
 +++ b/packages/shared/src/usageLimits.test.ts
-@@ -11,6 +11,10 @@ import { describe, expect, it } from "vite-plus/test";
- import { usageLimitLedger } from "./usageLimitLedger.ts";
+@@ -11,5 +11,9 @@ import { describe, expect, it } from "vite-plus/test";
  import {
    type LimitAccount,
 +  displayGeminiUsageWindows,
@@ -4445,7 +4400,7 @@ index babc67405a..6a401bf0cc 100644
    collectProviderUsageLimits,
    sameUsageLimitCommandCoverage,
    withUsageLimitsCommands,
-@@ -1305,3 +1309,231 @@ describe("sameUsageLimitCommandCoverage", () => {
+@@ -1233,3 +1237,231 @@ describe("sameUsageLimitCommandCoverage", () => {
      expect(sameUsageLimitCommandCoverage(withCodex, [{ ...base, accounts: [] }])).toBe(false);
    });
  });
@@ -4678,10 +4633,10 @@ index babc67405a..6a401bf0cc 100644
 +  });
 +});
 diff --git a/packages/shared/src/usageLimits.ts b/packages/shared/src/usageLimits.ts
-index 45dac86e8b..d9edeb62d0 100644
+index a217341..77185d8 100644
 --- a/packages/shared/src/usageLimits.ts
 +++ b/packages/shared/src/usageLimits.ts
-@@ -348,16 +348,23 @@ export function collectHttpQuotaSources(presentations: Parameters<typeof collect
+@@ -332,16 +332,23 @@ export function collectHttpQuotaSources(presentations: Parameters<typeof collect
      { source: UsageLimitSourceSnapshot; environmentLabels: Set<string> }
    >();
    for (const [environmentId, presentation] of presentations) {
@@ -4708,7 +4663,7 @@ index 45dac86e8b..d9edeb62d0 100644
        sources.set(key, { source: freshest, environmentLabels });
      }
    }
-@@ -463,7 +470,9 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
+@@ -432,7 +439,9 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
    for (const [environmentId, presentation] of presentations) {
      const label = presentation.entry.target.label;
      for (const provider of providersWithLimits(presentation.serverConfig?.providers ?? [])) {
@@ -4716,19 +4671,19 @@ index 45dac86e8b..d9edeb62d0 100644
 +      if (!provider.usageLimits) continue;
 +      const limits = normalizeClientUsageLimits(provider.driver, provider.usageLimits, provider);
 +      if (limitsNotice(limits) !== null) continue;
-       const keys = nativeLimitKeys(resolveKey, environmentId, provider);
-       // Without a stable login, a new provider or limits probe needs a fresh confirmation.
-       const identity =
-@@ -486,7 +495,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
-           environments: [{ environmentId, label }],
-           sourceLabel: null,
-           redeem: { environmentId, label, identity, input: { instanceId: provider.instanceId } },
--          limits: provider.usageLimits,
-+          limits,
-         },
-         environmentId,
-       );
-@@ -499,7 +508,8 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
+       merge(nativeRowKey(resolveKey, environmentId, provider), {
+         key: `${environmentId}:${provider.instanceId}`,
+         driver: provider.driver,
+@@ -443,7 +452,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
+         environments: [{ environmentId, label }],
+         sourceLabel: null,
+         redeem: { environmentId, input: { instanceId: provider.instanceId } },
+-        limits: provider.usageLimits,
++        limits,
+       });
+     }
+   }
+@@ -454,7 +463,8 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
          ? `${presentation.entry.target.label} · ${source.label}`
          : source.label;
        for (const account of source.accounts) {
@@ -4738,30 +4693,28 @@ index 45dac86e8b..d9edeb62d0 100644
          const resolved = resolveKey(account);
          // A resolved account already has an identity; its public key must stay distinct from others'.
          const hub = resolved ? `${environmentId}:${source.id}` : hubIdentity(environmentId, source);
-@@ -516,7 +526,7 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
-             accentColor: undefined,
-             environments: [],
-             sourceLabel,
--            redeem: account.usageLimits.resetCredits?.nextCreditId
-+            redeem: limits.resetCredits?.nextCreditId
-               ? {
-                   environmentId,
-                   label: sourceLabel,
-@@ -524,11 +534,11 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
-                   input: {
-                     sourceId: source.id,
-                     accountId: account.id,
--                    creditId: account.usageLimits.resetCredits.nextCreditId,
-+                    creditId: limits.resetCredits.nextCreditId,
-                   },
-                 }
-               : null,
--            limits: account.usageLimits,
-+            limits,
-           },
-           environmentId,
-         );
-@@ -640,7 +650,154 @@ function hasDuplicateCursorTotal(pool: LimitPool): boolean {
+@@ -468,17 +478,17 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
+           accentColor: undefined,
+           environments: [],
+           sourceLabel,
+-          redeem: account.usageLimits.resetCredits?.nextCreditId
++          redeem: limits.resetCredits?.nextCreditId
+             ? {
+                 environmentId,
+                 input: {
+                   sourceId: source.id,
+                   accountId: account.id,
+-                  creditId: account.usageLimits.resetCredits.nextCreditId,
++                  creditId: limits.resetCredits.nextCreditId,
+                 },
+               }
+             : null,
+-          limits: account.usageLimits,
++          limits,
+         });
+       }
+     }
+@@ -572,7 +582,154 @@ function hasDuplicateCursorTotal(pool: LimitPool): boolean {
    );
  }
  
