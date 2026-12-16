@@ -246,9 +246,7 @@ index bf447d2..c584e74 100644
  import {
    getThreadKeysToDeselectAfterDelete,
    useThreadSelectionStore,
-@@ -274,7 +276,16 @@ import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrom
- import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
- import { onNavigationBlocked } from "../lib/navigationBlockers";
+@@ -276,5 +278,14 @@ import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrom
  import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 -import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 +import {
