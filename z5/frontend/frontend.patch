@@ -221,7 +221,7 @@ index 9b98c032b9..3844cf68ab 100644
 +  });
  });
 diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sidebar.tsx
-index bf447d2..c584e74 100644
+index dca9a9e..78eb515 100644
 --- a/apps/web/src/components/Sidebar.tsx
 +++ b/apps/web/src/components/Sidebar.tsx
 @@ -1,3 +1,4 @@
@@ -237,7 +237,7 @@ index bf447d2..c584e74 100644
    partitionThreadList,
    PROJECT_FOLDER_PREVIEW_COUNT,
    resolveOlderSettledScopes,
-@@ -128,7 +130,7 @@ import {
+@@ -129,7 +131,7 @@ import {
    getSidebarProjectSettingsKey,
    type SidebarProjectSnapshot,
  } from "../sidebarProjectGrouping";
@@ -246,7 +246,17 @@ index bf447d2..c584e74 100644
  import {
    getThreadKeysToDeselectAfterDelete,
    useThreadSelectionStore,
-@@ -276,5 +278,14 @@ import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrom
+@@ -149,6 +151,7 @@ import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib
+ import { useClientSettings } from "../hooks/useSettings";
+ import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
+ import { useLocalStorage } from "../hooks/useLocalStorage";
++import { useNowMinute } from "../hooks/useNowMinute";
+ import {
+   useEnvironmentIdentities,
+   useConnectedEnvironmentIds,
+@@ -270,7 +273,16 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
+ import { onNavigationBlocked } from "../lib/navigationBlockers";
+ import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
  import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 -import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 +import {
@@ -262,7 +272,7 @@ index bf447d2..c584e74 100644
  import {
    composerDraftHasUserContent,
    DraftId,
-@@ -431,6 +442,7 @@ type SidebarOptimisticDrop = {
+@@ -429,6 +441,7 @@ type SidebarOptimisticDrop = {
  interface SidebarThreadPartitionInput {
    readonly threads: readonly EnvironmentThreadShell[];
    readonly scopedProjectKeys: ReadonlySet<string> | null;
@@ -270,7 +280,7 @@ index bf447d2..c584e74 100644
    /** Tasks linked environments run for a listed thread; they show under it. */
    readonly delegatedUnderParent: ReadonlySet<string>;
    readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
-@@ -454,6 +466,12 @@ function threadShellKey(thread: Pick<SidebarThreadSummary, "environmentId" | "id
+@@ -496,6 +509,12 @@ function threadShellKey(thread: Pick<SidebarThreadSummary, "environmentId" | "id
  }
  
  const NO_DRAGGED_ORDER: readonly string[] = [];
@@ -283,7 +293,7 @@ index bf447d2..c584e74 100644
  function resolveDraggedSettledOrder(
    drag: { readonly activeKey: string; readonly occurredAt: string },
    threadByKey: ReadonlyMap<string, EnvironmentThreadShell>,
-@@ -478,8 +496,12 @@ function routeThreadOnly(
+@@ -520,8 +539,12 @@ function routeThreadOnly(
  
  // Separate hooks cache maps independently of later Sidebar hooks and preserve dnd-kit inputs.
  function useSidebarThreads(input: {
@@ -297,7 +307,7 @@ index bf447d2..c584e74 100644
    readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
    readonly connectedEnvironmentIds: readonly EnvironmentId[];
    readonly optimisticDrop: SidebarOptimisticDrop | null;
-@@ -493,8 +515,12 @@ function useSidebarThreads(input: {
+@@ -535,8 +558,12 @@ function useSidebarThreads(input: {
    readonly keepEmptyFolders: (group: SidebarProjectSnapshot) => boolean;
  }) {
    const {
@@ -311,17 +321,16 @@ index bf447d2..c584e74 100644
      serverConfigs,
      connectedEnvironmentIds,
      optimisticDrop,
-@@ -513,9 +539,6 @@ function useSidebarThreads(input: {
+@@ -555,8 +582,6 @@ function useSidebarThreads(input: {
      inboxReturns.subscribe,
      inboxReturns.getSnapshot,
    );
--  const nowMinute = useNowMinute();
 -  // Minute-quantized clocks would delay second-precise snooze wakes by up to a minute.
 -  const snoozeWakeClock = useSnoozeWakeClock(threads);
    const [settledShelfExpanded, setSettledShelfExpanded] = useLocalStorage(
      SETTLED_SHELF_EXPANDED_KEY,
      false,
-@@ -536,35 +559,40 @@ function useSidebarThreads(input: {
+@@ -577,35 +602,42 @@ function useSidebarThreads(input: {
    const setProjectExpanded = useUiStateStore((store) => store.setProjectExpanded);
    const [showAllFolderKeys, setShowAllFolderKeys] = useState<ReadonlySet<string>>(() => new Set());
    const [settledTail, setSettledTail] = useState({
@@ -336,9 +345,9 @@ index bf447d2..c584e74 100644
    }
    const settledVisibleCount =
 -    settledTail.scopeKey === projectScopeKey
--      ? settledTail.count
--      : THREAD_LIST_SETTLED_INITIAL_COUNT;
-+    settledTail.scopeKey === filterScopeKey ? settledTail.count : THREAD_LIST_SETTLED_INITIAL_COUNT;
++    settledTail.scopeKey === filterScopeKey
+       ? settledTail.count
+       : THREAD_LIST_SETTLED_INITIAL_COUNT;
  
    const partition = partitionSidebarThreads({
      threads,
@@ -350,7 +359,7 @@ index bf447d2..c584e74 100644
      optimisticDrop,
      workingShelfEnabled,
      sortActiveBySend: folderGroups !== null,
--    clockKey: `${nowMinute}:${snoozeWakeClock}:${inboxReturnsVersion}`,
+-    clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
 +    clockKey: `${filterNow}:${inboxReturnsVersion}`,
    });
  
@@ -370,7 +379,7 @@ index bf447d2..c584e74 100644
        scopedProjectKeys,
      }),
      expanded: settledShelfExpanded,
-@@ -581,7 +609,9 @@ function useSidebarThreads(input: {
+@@ -622,7 +654,9 @@ function useSidebarThreads(input: {
      parkedRouteThreadKey: shelfRouteThreadKey,
      settledLimit: settledVisibleCount,
      isListedSettled: olderSettledShelf.isListed,
@@ -381,7 +390,7 @@ index bf447d2..c584e74 100644
    });
    const olderSettledFailed = useOlderSettledShelfGrowth(
      olderSettledShelf,
-@@ -707,6 +737,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
+@@ -739,6 +773,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
    const {
      threads,
      scopedProjectKeys,
@@ -389,15 +398,15 @@ index bf447d2..c584e74 100644
      delegatedUnderParent,
      serverConfigs,
      optimisticDrop,
-@@ -720,6 +751,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
+@@ -752,6 +787,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
      threads,
      now: preciseNow,
      scopedProjectKeys,
 +    extraFilter,
      delegatedUnderParent,
-     snoozeEnvironmentIds: serverConfigs,
-     settlementEnvironmentIds: serverConfigs,
-@@ -925,6 +957,7 @@ function useSidebarLookups() {
+     workingShelfEnabled,
+     sortActiveBySend,
+@@ -963,6 +999,7 @@ function useSidebarLookups() {
    );
    return {
      projects,
@@ -405,7 +414,7 @@ index bf447d2..c584e74 100644
      serverConfigs,
      projectGroups,
      environmentLabelById,
-@@ -985,6 +1018,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1023,6 +1060,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
    const messages = useMessages();
    const {
      projects,
@@ -413,7 +422,7 @@ index bf447d2..c584e74 100644
      serverConfigs,
      projectGroups,
      environmentLabelById,
-@@ -1097,6 +1131,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1136,6 +1174,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
    const projectGroupsRef = useRef(projectGroups);
    const persistedProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
    const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
@@ -434,7 +443,7 @@ index bf447d2..c584e74 100644
    const allProjectSnapshotsReady = useAllEnvironmentProjectSnapshotsReady();
    const allProjectConfigsReady = useAtomValue(environmentProjects.projectConfigsReadyAtom);
    // Hold dropped rows until server placement is confirmed; block another pickup from replacing the hold.
-@@ -1175,6 +1223,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1215,6 +1267,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      setPersistedProjectScopeKeys(keys);
      scrollSidebarToTop(sidebarContentRef.current);
    });
@@ -461,7 +470,7 @@ index bf447d2..c584e74 100644
    // A scope whose project is gone reads as all projects once every snapshot has
    // loaded. The stored keys are left alone, so the scope returns with its project.
    // An archived project's scope reads as all projects, matching the menu.
-@@ -1189,8 +1257,32 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1229,8 +1301,32 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      settings: projectGroupingSettings,
      canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
    });
@@ -494,7 +503,7 @@ index bf447d2..c584e74 100644
    const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
    const listedThreads =
      promotingDraftThreadKeys.length === 0
-@@ -1200,6 +1292,46 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1240,6 +1336,46 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
              ? asLaunchingThread(thread)
              : thread,
          );
@@ -541,7 +550,7 @@ index bf447d2..c584e74 100644
    const routeRowThreadKey =
      routeThreadRef === null
        ? null
-@@ -1228,6 +1360,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1268,6 +1404,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      routeKeyInPlace,
      isSearching: isSearchingThreads,
      scopedProjectKeys: chosenScopeProjectKeys,
@@ -550,7 +559,7 @@ index bf447d2..c584e74 100644
      delegatedUnderParent,
      // An unsent draft's key names no thread, so it never scans the list.
      findThread: (key) =>
-@@ -1236,7 +1370,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1276,7 +1414,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
          : undefined,
    });
    const projectScopeKeys = revealWidensScope ? [] : chosenProjectScopeKeys;
@@ -558,7 +567,7 @@ index bf447d2..c584e74 100644
    const toggleProjectScopeKey = useStableCallback((key: string) =>
      setProjectScopeKeys(
        projectScopeKeys.includes(key)
-@@ -1244,16 +1377,29 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1284,16 +1421,29 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
          : [...projectScopeKeys, key],
      ),
    );
@@ -592,7 +601,7 @@ index bf447d2..c584e74 100644
    const revealActiveRow = useActiveRowReveal(routeReveal, routeRevealKey, routeKeyInPlace);
    const [departingThreadKey, setDepartingThreadKey] = useState<string | null>(null);
    if (departingThreadKey !== null && departingThreadKey !== routeThreadKey) {
-@@ -1266,17 +1412,38 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1306,17 +1456,38 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
    const rowLayout = resolveSidebarRowLayout(storedRowLayout);
    const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
    const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
@@ -634,7 +643,7 @@ index bf447d2..c584e74 100644
      ...(scopedProjectGroups.length === 0
        ? {}
        : { projectIdsByEnvironment: groupProjectIdsByEnvironment(scopedProjectRefs) }),
-@@ -1284,6 +1451,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1324,6 +1495,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
        ? {}
        : { environmentLabels: searchEnvironmentLabels }),
    });
@@ -642,9 +651,9 @@ index bf447d2..c584e74 100644
    const routeDraftIdForRows = routeTarget?.kind === "draft" ? routeTarget.draftId : null;
    const draftTerminalLabels = useDraftTerminalLabels();
  
-@@ -1418,8 +1586,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
-     pinnedKeysById,
-     activeKeysById,
+@@ -1459,8 +1631,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+     pinnedKeys,
+     activeKeys,
    } = useSidebarThreads({
 -    projectScopeKey,
 +    filterNow,
@@ -656,7 +665,7 @@ index bf447d2..c584e74 100644
      serverConfigs,
      connectedEnvironmentIds,
      optimisticDrop,
-@@ -1434,7 +1606,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1475,7 +1651,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
          : scopedProjectGroups
        : null,
      keepEmptyFolders: (group) =>
@@ -665,7 +674,7 @@ index bf447d2..c584e74 100644
    });
  
    const setThreadGroups = useSetThreadGroups();
-@@ -1572,6 +1744,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1614,6 +1790,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      scopedProjectKeys,
      routeDraftIdForRows,
      draftTerminalLabels,
@@ -674,7 +683,7 @@ index bf447d2..c584e74 100644
    );
    // Draft rows sit above the threads, so jumps and traversal reach them first.
    // Search hides them, so they drop out while it is open.
-@@ -2340,18 +2514,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -2418,18 +2596,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      !hasProjectFolders &&
      pinnedThreads.length + activeThreads.length + workingThreads.length + snoozedThreads.length ===
        0 &&
@@ -704,7 +713,7 @@ index bf447d2..c584e74 100644
    );
    const sidebarListItemsFresh = ((): readonly SidebarListItem[] => {
      const rowsOf = (
-@@ -3622,21 +3798,39 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3705,21 +3885,39 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
          fixedHeader={
            <SidebarGroup className="z-[1]">
              <SidebarThreadHeader
@@ -759,7 +768,7 @@ index bf447d2..c584e74 100644
                }
                onNewThread={handleNewThreadClick}
                newThreadDisabled={projects.length === 0}
-@@ -3750,7 +3944,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3837,7 +4035,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                </p>
              )
            ) : null}
@@ -768,7 +777,7 @@ index bf447d2..c584e74 100644
            {showEmptyState ? (
              <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
                {projects.length === 0 ? (
-@@ -3767,6 +3961,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3854,6 +4052,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                      <T>Add project</T>
                    </button>
                  </>
@@ -4254,10 +4263,10 @@ index 88e8a46194..b4f102c84e 100644
    setProjectExpanded: (projectIds, expanded) =>
      set((state) => setProjectExpanded(state, projectIds, expanded)),
 diff --git a/packages/client-runtime/src/state/threadList.ts b/packages/client-runtime/src/state/threadList.ts
-index b41da76b1d..2d48064950 100644
+index 1849e62..9352307 100644
 --- a/packages/client-runtime/src/state/threadList.ts
 +++ b/packages/client-runtime/src/state/threadList.ts
-@@ -42,10 +42,11 @@ export type VisibleThreadListThread = Pick<
+@@ -38,10 +38,11 @@ export type VisibleThreadListThread = Pick<
    readonly handoff?: EnvironmentThreadShell["handoff"];
  };
  
@@ -4270,7 +4279,7 @@ index b41da76b1d..2d48064950 100644
  }
  
  const EMPTY_KEYS: ReadonlySet<string> = new Set();
-@@ -97,16 +98,17 @@ export function createMemoizedSettledThreadSorter<
+@@ -83,16 +84,17 @@ export function createMemoizedSettledThreadSorter<
  /**
   * Visible threads for a thread list: unarchived, not shown under a listed parent
   * (subagents, side chats, or delegated tasks in `delegatedUnderParent`), within
@@ -4291,7 +4300,7 @@ index b41da76b1d..2d48064950 100644
    const listed = threads.filter(
      (thread) =>
        thread.archivedAt === null &&
-@@ -114,19 +116,21 @@ export function filterVisibleThreadListThreads<T extends VisibleThreadListThread
+@@ -100,19 +102,21 @@ export function filterVisibleThreadListThreads<T extends VisibleThreadListThread
          { environmentId: thread.environmentId, threadId: thread.id },
          thread.lineage,
          delegatedUnderParent,
@@ -4321,15 +4330,15 @@ index b41da76b1d..2d48064950 100644
    );
  }
  
-@@ -183,6 +187,7 @@ export interface PartitionThreadListInput<T extends PartitionableThread> {
+@@ -169,6 +173,7 @@ export interface PartitionThreadListInput<T extends PartitionableThread> {
    readonly now: string;
    readonly environmentId?: EnvironmentId | null | undefined;
    readonly scopedProjectKeys?: ReadonlySet<string> | null | undefined;
 +  readonly extraFilter?: ((thread: T) => boolean) | undefined;
    readonly delegatedUnderParent?: ReadonlySet<string> | undefined;
-   readonly snoozeEnvironmentIds?: EnvironmentLookup | undefined;
-   readonly settlementEnvironmentIds?: EnvironmentLookup | undefined;
-@@ -219,6 +224,7 @@ export function partitionThreadList<T extends PartitionableThread>(
+   /** Settled threads with queued offline outbox messages stay out of Settled. */
+   readonly queuedThreadKeys?: ReadonlySet<string> | undefined;
+@@ -203,6 +208,7 @@ export function partitionThreadList<T extends PartitionableThread>(
    const visibleThreads = filterVisibleThreadListThreads(input.threads, {
      environmentId: input.environmentId,
      scopedProjectKeys: input.scopedProjectKeys,
