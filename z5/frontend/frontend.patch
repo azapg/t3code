@@ -470,7 +470,7 @@ index dca9a9e..78eb515 100644
    // A scope whose project is gone reads as all projects once every snapshot has
    // loaded. The stored keys are left alone, so the scope returns with its project.
    // An archived project's scope reads as all projects, matching the menu.
-@@ -1229,8 +1301,32 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1229,10 +1301,34 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      settings: projectGroupingSettings,
      canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
    });
@@ -495,6 +495,8 @@ index dca9a9e..78eb515 100644
 +    chosenEnvironmentFilterIds.length === 0 ? null : new Set(chosenEnvironmentFilterIds);
 +
    const isSearchingThreads = threadSearchQuery.trim().length > 0;
+   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
+   const showThreadList = !isSearchingThreads && !showRecentSearches;
    const threads = useQuietThreadShells(isSearchingThreads);
 +  const nowMinute = useNowMinute();
 +  // Minute-quantized clocks would delay second-precise snooze wakes by up to a minute.
@@ -552,7 +554,7 @@ index dca9a9e..78eb515 100644
        ? null
 @@ -1268,6 +1404,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      routeKeyInPlace,
-     isSearching: isSearchingThreads,
+     isSearching: !showThreadList,
      scopedProjectKeys: chosenScopeProjectKeys,
 +    hasExtraFilters: chosenHasExtraFilters,
 +    ...(matchesChosenExtraFilters ? { matchesExtraFilters: matchesChosenExtraFilters } : {}),
@@ -714,8 +716,8 @@ index dca9a9e..78eb515 100644
    const sidebarListItemsFresh = ((): readonly SidebarListItem[] => {
      const rowsOf = (
 @@ -3705,21 +3885,39 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
-         fixedHeader={
-           <SidebarGroup className="z-[1]">
+             }}
+           >
              <SidebarThreadHeader
 -              hasProjects={projectGroups.length > 0}
 -              projectScope={
@@ -1727,7 +1729,7 @@ index 552c325fd1..3c74830191 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
 @@ -16,8 +16,8 @@ import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuItemLabel, MenuSeparator }
- import { useSearchQueryHistoryStore } from "../../searchQueryHistoryStore";
+ import { textDirection } from "~/textDirection";
  
  export interface SidebarThreadHeaderProps {
 -  hasProjects: boolean;
