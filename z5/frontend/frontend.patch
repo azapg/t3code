@@ -1376,7 +1376,7 @@ diff --git a/apps/web/src/components/sidebar/SidebarDraftBlock.tsx b/apps/web/sr
 index f25b6da368..2178314b3c 100644
 --- a/apps/web/src/components/sidebar/SidebarDraftBlock.tsx
 +++ b/apps/web/src/components/sidebar/SidebarDraftBlock.tsx
-@@ -301,6 +301,8 @@ export function useSidebarDrafts(
+@@ -314,6 +314,8 @@ export function useSidebarDrafts(
    scopedProjectKeys: ReadonlySet<string> | null,
    routeDraftId: string | null,
    terminalLabels: ReadonlyMap<string, string>,
@@ -1385,24 +1385,24 @@ index f25b6da368..2178314b3c 100644
  ): { draftIds: readonly DraftId[]; routeDraftComposer: ComposerThreadDraftState | null } {
    const [frozenRoute, setFrozenRoute] = useState<{
      routeDraftId: string | null;
-@@ -313,6 +315,7 @@ export function useSidebarDrafts(
-     frozenRoute.routeDraftId === routeDraftId ? frozenRoute.composer : null;
+@@ -327,6 +329,7 @@ export function useSidebarDrafts(
+   const pendingOwners = usePendingKeyOwners();
    const draftIds = useComposerDraftStore(
      useShallow((store) => {
 +      if (hideDrafts) return [];
        const listed: [string, DraftSessionState][] = [];
        for (const [draftKey, session] of Object.entries(store.draftThreadsByThreadKey)) {
          if (session.promotedTo != null) continue;
-@@ -322,6 +325,9 @@ export function useSidebarDrafts(
+@@ -336,6 +339,9 @@ export function useSidebarDrafts(
          ) {
            continue;
          }
 +        if (scopedEnvironmentIds !== null && !scopedEnvironmentIds.has(session.environmentId)) {
 +          continue;
 +        }
-         // Composer edits stay frozen while open; terminals come and go live.
+         // Composer edits stay frozen while open; terminals and pending keys come and go live.
          const isListed =
-           draftTerminalLabel(session, terminalLabels) !== null ||
+           pendingOwners.has(draftKey) ||
 diff --git a/apps/web/src/components/sidebar/SidebarFilterMenu.tsx b/apps/web/src/components/sidebar/SidebarFilterMenu.tsx
 new file mode 100644
 index 0000000000..a49f13049b
