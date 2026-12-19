@@ -673,7 +673,7 @@ index 00df0ac..f42c7fc 100644
      excludedEnvironmentIds,
    );
    // Draft rows sit above the threads, so jumps and traversal reach them first.
-@@ -2455,18 +2632,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -2455,19 +2632,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      !hasProjectFolders &&
      pinnedThreads.length + activeThreads.length + workingThreads.length + snoozedThreads.length ===
        0 &&
@@ -685,6 +685,7 @@ index 00df0ac..f42c7fc 100644
 -      !Object.entries(store.draftThreadsByThreadKey).some(
 -        ([draftKey, session]) =>
 -          session.promotedTo == null &&
+-          !excludedEnvironmentIds.has(session.environmentId) &&
 -          (scopedProjectKeys === null ||
 -            scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)) &&
 -          (draftTerminalLabel(session, draftTerminalLabels) !== null ||
@@ -694,6 +695,7 @@ index 00df0ac..f42c7fc 100644
 +        !Object.entries(store.draftThreadsByThreadKey).some(
 +          ([draftKey, session]) =>
 +            session.promotedTo == null &&
++            !excludedEnvironmentIds.has(session.environmentId) &&
 +            (scopedProjectKeys === null ||
 +              scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)) &&
 +            (scopedEnvironmentIds === null || scopedEnvironmentIds.has(session.environmentId)) &&
