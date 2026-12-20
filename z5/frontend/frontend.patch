@@ -2,15 +2,7 @@ diff --git a/apps/web/src/components/Sidebar.browser.test.tsx b/apps/web/src/com
 index 21a386b8f5..f5f04ad59b 100644
 --- a/apps/web/src/components/Sidebar.browser.test.tsx
 +++ b/apps/web/src/components/Sidebar.browser.test.tsx
-@@ -664,6 +664,7 @@ describe("sidebar settled pagination", () => {
-           {
-             scratchWorkspaceRoot: null,
-             shellThreadFamilies: false,
-+            environment: { capabilities: { projectPinning: true } },
-           } as unknown as EnvironmentServerConfig,
-         ],
-       ]),
-@@ -1241,6 +1242,165 @@ describe("sidebar thread card layout", () => {
+@@ -1241,6 +1241,148 @@ describe("sidebar thread card layout", () => {
      expect(badge?.textContent).toBe("4");
      expect(withoutBadgeRow.querySelector('[role="img"][aria-label*="subagent"]')).toBeNull();
    });
@@ -54,17 +46,8 @@ index 21a386b8f5..f5f04ad59b 100644
 +      routeDraftId: null,
 +      routeThreadRef: null,
 +    });
-+    vi.mocked(useServerConfigs).mockReturnValue(
-+      new Map([
-+        [
-+          activeProject.environmentId,
-+          {
-+            scratchWorkspaceRoot: null,
-+            shellThreadFamilies: false,
-+            environment: { capabilities: { projectPinning: true } },
-+          } as unknown as EnvironmentServerConfig,
-+        ],
-+      ]),
++    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(
++      new Set([activeProject.environmentId]),
 +    );
 +
 +    await using screen = await render(
@@ -147,16 +130,8 @@ index 21a386b8f5..f5f04ad59b 100644
 +      routeDraftId: null,
 +      routeThreadRef: null,
 +    });
-+    const serverConfig = {
-+      scratchWorkspaceRoot: null,
-+      shellThreadFamilies: false,
-+      environment: { capabilities: { projectPinning: true } },
-+    } as unknown as EnvironmentServerConfig;
-+    vi.mocked(useServerConfigs).mockReturnValue(
-+      new Map([
-+        [devboxProject.environmentId, serverConfig],
-+        [wasteboxId, serverConfig],
-+      ]),
++    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(
++      new Set([devboxProject.environmentId, wasteboxId]),
 +    );
 +    useUiStateStore.getState().setSidebarEnvironmentFilterIds([devboxProject.environmentId]);
 +
@@ -279,7 +254,7 @@ index 00df0ac..f42c7fc 100644
 +  readonly extraFilter?: ((thread: EnvironmentThreadShell) => boolean) | undefined;
    /** Tasks linked environments run for a listed thread; they show under it. */
    readonly delegatedUnderParent: ReadonlySet<string>;
-   readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
+   readonly serverConfigs: ReadonlySet<EnvironmentId>;
 @@ -498,6 +511,12 @@ function threadShellKey(thread: Pick<SidebarThreadSummary, "environmentId" | "id
  }
  
@@ -304,7 +279,7 @@ index 00df0ac..f42c7fc 100644
 +  readonly scopedEnvironmentIds: ReadonlySet<string> | null;
 +  readonly hasExtraFilters: boolean;
 +  readonly extraFilter?: ((thread: EnvironmentThreadShell) => boolean) | undefined;
-   readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
+   readonly serverConfigs: ReadonlySet<EnvironmentId>;
    readonly connectedEnvironmentIds: readonly EnvironmentId[];
    readonly optimisticDrop: SidebarOptimisticDrop | null;
 @@ -537,8 +560,12 @@ function useSidebarThreads(input: {
