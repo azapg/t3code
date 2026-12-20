@@ -204,9 +204,9 @@ index 00df0ac..f42c7fc 100644
  import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
  import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
  import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
-@@ -40,6 +41,7 @@ import {
- } from "@t3tools/client-runtime/state/thread-inbox";
+@@ -41,6 +42,7 @@ import {
  import {
+   createMemoizedSettledThreadSorter,
    deriveThreadListShelves,
 +  filterVisibleThreadListThreads,
    partitionThreadList,
