@@ -1699,8 +1699,8 @@ diff --git a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx b/apps/web/
 index 552c325fd1..3c74830191 100644
 --- a/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
 +++ b/apps/web/src/components/sidebar/SidebarThreadHeader.tsx
-@@ -16,8 +16,8 @@ import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuItemLabel, MenuSeparator }
- import { textDirection } from "~/textDirection";
+@@ -21,8 +21,8 @@ import {
+ } from "./SidebarSearchResults";
  
  export interface SidebarThreadHeaderProps {
 -  hasProjects: boolean;
