@@ -680,13 +680,14 @@ index 00df0ac..f42c7fc 100644
    );
    const sidebarListItemsFresh = ((): readonly SidebarListItem[] => {
      const rowsOf = (
-@@ -3760,24 +3939,42 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -3760,25 +3939,43 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
              }}
            >
              <SidebarThreadHeader
 -              hasProjects={projects.length > 0 || excludedIds.length > 0}
 -              projectScope={
 -                <SidebarProjectScopeMenu
+-                  triggerRef={projectScopeTriggerRef}
 -                  environments={environments}
 -                  excludedEnvironmentIds={excludedEnvironmentIds}
 -                  onChangeEnvironmentFilter={changeEnvironmentFilter}
@@ -709,6 +710,7 @@ index 00df0ac..f42c7fc 100644
 +                <>
 +                  {projects.length > 0 || excludedIds.length > 0 ? (
 +                    <SidebarProjectScopeMenu
++                      triggerRef={projectScopeTriggerRef}
 +                      environments={environments}
 +                      excludedEnvironmentIds={excludedEnvironmentIds}
 +                      onChangeEnvironmentFilter={changeEnvironmentFilter}
@@ -4054,7 +4056,7 @@ diff --git a/apps/web/src/uiStateStore.ts b/apps/web/src/uiStateStore.ts
 index 3c52d92..d0d5e0c 100644
 --- a/apps/web/src/uiStateStore.ts
 +++ b/apps/web/src/uiStateStore.ts
-@@ -4,6 +4,15 @@ import * as Schema from "effect/Schema";
+@@ -4,7 +4,16 @@ import * as Schema from "effect/Schema";
  import { create } from "zustand";
  import { normalizeProjectPathForComparison } from "@t3tools/client-runtime/state/projects";
  
@@ -4068,6 +4070,7 @@ index 3c52d92..d0d5e0c 100644
 +}
 +
  export const PERSISTED_STATE_KEY = "t3code:ui-state:v1";
+ const TAB_PROJECT_SCOPE_KEY = "t3code:sidebar-project-scope:v1";
  const isEnvironmentId = Schema.is(EnvironmentId);
  const LEGACY_PERSISTED_STATE_KEYS = [
 @@ -30,6 +39,9 @@ export interface PersistedUiState {
