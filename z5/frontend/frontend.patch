@@ -901,7 +901,7 @@ index aa6c745822..fc700ff3d6 100644
 --- a/apps/web/src/components/chat/ModelPickerContent.tsx
 +++ b/apps/web/src/components/chat/ModelPickerContent.tsx
 @@ -77,7 +77,7 @@ import {
- import { providerModelKey, sortProviderModelItems } from "../../modelOrdering";
+ import { providerModelKey, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
  import { hasRuntimeModelCatalog } from "../../providerModels";
  
 -type ModelPickerItem = {
@@ -2935,7 +2935,7 @@ index 0000000000..8819d69711
 +import { modelPickerJumpIndexFromCommand, resolveShortcutCommand } from "../keybindings";
 +import { useOwnerWindow } from "../lib/ownerWindow";
 +import { registerModelPickerContent } from "../modelPickerVisibility";
-+import { providerModelKey } from "../modelOrdering";
++import { providerModelKey } from "@t3tools/client-runtime/model-ordering";
 +import {
 +  isProviderInstancePickerReady,
 +  isProviderInstancePickerVisible,
