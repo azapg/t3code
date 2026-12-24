@@ -1007,8 +1007,8 @@ diff --git a/apps/web/src/components/chat/ThreadDetailsUsage.logic.test.ts b/app
 index 6b19a85a8e..cf5b29e6f5 100644
 --- a/apps/web/src/components/chat/ThreadDetailsUsage.logic.test.ts
 +++ b/apps/web/src/components/chat/ThreadDetailsUsage.logic.test.ts
-@@ -8,7 +8,11 @@ import {
- } from "@t3tools/contracts";
+@@ -7,7 +7,11 @@ import type { ServerProvider } from "@t3tools/contracts/server";
+ import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
  import { describe, expect, it } from "vite-plus/test";
  
 -import { poolSources, resolveThreadDetailsLimits } from "./ThreadDetailsUsage.logic";
@@ -1155,15 +1155,12 @@ index ce76864880..d2c9d12ec3 100644
    const limits = resolved?.kind === "instance" ? resolved.limits : undefined;
 diff --git a/apps/web/src/components/chat/Z5ModelPicker.browser.test.tsx b/apps/web/src/components/chat/Z5ModelPicker.browser.test.tsx
 new file mode 100644
-index 0000000000..7148cf1dc6
+index 0000000000..f06560644f
 --- /dev/null
 +++ b/apps/web/src/components/chat/Z5ModelPicker.browser.test.tsx
-@@ -0,0 +1,123 @@
-+import {
-+  DEFAULT_CLIENT_SETTINGS,
-+  ProviderDriverKind,
-+  ProviderInstanceId,
-+} from "@t3tools/contracts";
+@@ -0,0 +1,120 @@
++import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
++import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 +import { expect, it, vi } from "vite-plus/test";
 +import { page } from "vite-plus/test/browser";
 +
@@ -1313,10 +1310,10 @@ diff --git a/apps/web/src/components/chat/useUsageLimitsPanel.ts b/apps/web/src/
 index 2eb808e..55c28bf 100644
 --- a/apps/web/src/components/chat/useUsageLimitsPanel.ts
 +++ b/apps/web/src/components/chat/useUsageLimitsPanel.ts
-@@ -8,7 +8,11 @@ import type {
-   ServerProvider,
-   UsageLimitSourceSnapshots,
- } from "@t3tools/contracts";
+@@ -6,7 +6,11 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+ import type { UsageLimitSourceSnapshots } from "@t3tools/contracts/providerUsageLimits";
+ import type { ServerProvider } from "@t3tools/contracts/server";
 -import { collectProviderUsageLimits, hasProviderUsageLimits } from "@t3tools/shared/usageLimits";
 +import {
 +  normalizeClientUsageLimits,
@@ -1378,11 +1375,12 @@ index 0a00a54..9f8a42e 100644
            pendingOwners.has(draftKey) ||
 diff --git a/apps/web/src/components/sidebar/SidebarFilterMenu.tsx b/apps/web/src/components/sidebar/SidebarFilterMenu.tsx
 new file mode 100644
-index 0000000000..a49f13049b
+index 0000000000..2bb8036664
 --- /dev/null
 +++ b/apps/web/src/components/sidebar/SidebarFilterMenu.tsx
-@@ -0,0 +1,315 @@
-+import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
+@@ -0,0 +1,316 @@
++import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
++import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 +import { msg, T, useGT, useMessages } from "gt-react";
 +import { ClockIcon, CpuIcon, ListFilterIcon, RotateCcwIcon, ServerIcon } from "lucide-react";
 +import { useState, type ReactNode } from "react";
@@ -1776,18 +1774,12 @@ index fb7a780225..500bed8e4d 100644
  }
 diff --git a/apps/web/src/components/sidebar/sidebarFilters.logic.test.ts b/apps/web/src/components/sidebar/sidebarFilters.logic.test.ts
 new file mode 100644
-index 0000000000..8e58c0e217
+index 0000000000..be77224d81
 --- /dev/null
 +++ b/apps/web/src/components/sidebar/sidebarFilters.logic.test.ts
-@@ -0,0 +1,222 @@
-+import {
-+  EnvironmentId,
-+  ProjectId,
-+  ProviderDriverKind,
-+  ProviderInstanceId,
-+  RunId,
-+  ThreadId,
-+} from "@t3tools/contracts";
+@@ -0,0 +1,216 @@
++import { EnvironmentId, ProjectId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
++import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 +import { describe, expect, it } from "vite-plus/test";
 +
 +import { makeThreadFixture } from "../../test-fixtures";
@@ -2004,7 +1996,7 @@ index 0000000000..8e58c0e217
 +});
 diff --git a/apps/web/src/components/sidebar/sidebarFilters.logic.ts b/apps/web/src/components/sidebar/sidebarFilters.logic.ts
 new file mode 100644
-index 0000000000..9e12748154
+index 0000000000..b80dbf0491
 --- /dev/null
 +++ b/apps/web/src/components/sidebar/sidebarFilters.logic.ts
 @@ -0,0 +1,286 @@
@@ -2014,7 +2006,7 @@ index 0000000000..9e12748154
 +} from "@t3tools/client-runtime/state/models";
 +import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 +import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
-+import type { ProviderDriverKind } from "@t3tools/contracts";
++import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 +import { SIDEBAR_STATUS_FILTERS, type SidebarStatusFilter } from "../../uiStateStore";
 +
 +import {
@@ -2659,12 +2651,12 @@ index 28988f2..961a1c8 100644
    "cdba86ce40c29852": "交接",
 diff --git a/apps/web/src/mods/ComposerEffortSlider.tsx b/apps/web/src/mods/ComposerEffortSlider.tsx
 new file mode 100644
-index 0000000000..d2dcbe0c4b
+index 0000000000..2f9d4b3eab
 --- /dev/null
 +++ b/apps/web/src/mods/ComposerEffortSlider.tsx
 @@ -0,0 +1,246 @@
 +import { selectableProviderOptionChoices } from "@t3tools/client-runtime/model-traits";
-+import type { ProviderOptionDescriptor } from "@t3tools/contracts";
++import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
 +import { useGT } from "gt-react";
 +import { type KeyboardEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
 +
@@ -2911,16 +2903,13 @@ index 0000000000..d2dcbe0c4b
 +}
 diff --git a/apps/web/src/mods/MinimalModelPickerContent.tsx b/apps/web/src/mods/MinimalModelPickerContent.tsx
 new file mode 100644
-index 0000000000..4fbc80b7e9
+index 0000000000..8819d69711
 --- /dev/null
 +++ b/apps/web/src/mods/MinimalModelPickerContent.tsx
-@@ -0,0 +1,1034 @@
-+import {
-+  ANTIGRAVITY_DEFAULT_MODEL,
-+  MODEL_PICKER_JUMP_KEYBINDING_COMMANDS,
-+  PROVIDER_DISPLAY_NAMES,
-+  type ProviderInstanceId,
-+} from "@t3tools/contracts";
+@@ -0,0 +1,1031 @@
++import { MODEL_PICKER_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
++import { ANTIGRAVITY_DEFAULT_MODEL, PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
++import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 +import { resolveSelectableModel } from "@t3tools/shared/model";
 +import { rankModelPickerSearch } from "@t3tools/client-runtime/model-search";
 +import { formatProviderUpdateRequiredNotice } from "@t3tools/client-runtime/providerUpdateRequiredModels";
@@ -3951,11 +3940,11 @@ index 0000000000..4fbc80b7e9
 +}
 diff --git a/apps/web/src/mods/reasoningDefault.ts b/apps/web/src/mods/reasoningDefault.ts
 new file mode 100644
-index 0000000000..0848316fd3
+index 0000000000..0511f69b3d
 --- /dev/null
 +++ b/apps/web/src/mods/reasoningDefault.ts
 @@ -0,0 +1,27 @@
-+import type { ModelCapabilities, ProviderOptionSelection } from "@t3tools/contracts";
++import type { ModelCapabilities, ProviderOptionSelection } from "@t3tools/contracts/model";
 +import { isReasoningSelect } from "@t3tools/client-runtime/model-traits";
 +
 +/**
