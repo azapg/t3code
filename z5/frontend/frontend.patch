@@ -4383,18 +4383,18 @@ diff --git a/packages/shared/src/usageLimits.test.ts b/packages/shared/src/usage
 index 5b50e62..25ad5c5 100644
 --- a/packages/shared/src/usageLimits.test.ts
 +++ b/packages/shared/src/usageLimits.test.ts
-@@ -11,5 +11,9 @@ import { describe, expect, it } from "vite-plus/test";
+@@ -8,5 +8,9 @@ import { describe, expect, it } from "vite-plus/test";
  import {
    type LimitAccount,
 +  displayGeminiUsageWindows,
 +  normalizeClientUsageLimits,
 +  displayLimitWindows,
 +  cursorUsageWindowDetails,
+   collectExternalUsageLinks,
+   collectLimitNotices,
    collectProviderUsageLimits,
-   sameUsageLimitCommandCoverage,
-   withUsageLimitsCommands,
-@@ -1233,3 +1237,231 @@ describe("sameUsageLimitCommandCoverage", () => {
-     expect(sameUsageLimitCommandCoverage(withCodex, [{ ...base, accounts: [] }])).toBe(false);
+@@ -1365,3 +1369,231 @@ describe("external usage links", () => {
+     expect(collectLimitNotices(presentations)).toHaveLength(notices);
    });
  });
 +
