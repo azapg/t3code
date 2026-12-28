@@ -4252,8 +4252,7 @@ diff --git a/packages/client-runtime/src/state/threadList.ts b/packages/client-r
 index 1849e62..9352307 100644
 --- a/packages/client-runtime/src/state/threadList.ts
 +++ b/packages/client-runtime/src/state/threadList.ts
-@@ -38,10 +38,11 @@ export type VisibleThreadListThread = Pick<
-   readonly handoff?: EnvironmentThreadShell["handoff"];
+@@ -39,9 +39,10 @@ export type VisibleThreadListThread = Pick<
  };
  
 -export interface FilterVisibleThreadListOptions {
