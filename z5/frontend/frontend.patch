@@ -1176,7 +1176,7 @@ index ce76864880..d2c9d12ec3 100644
    const limits = resolved?.kind === "instance" ? resolved.limits : undefined;
 diff --git a/apps/web/src/components/chat/Z5ModelPicker.browser.test.tsx b/apps/web/src/components/chat/Z5ModelPicker.browser.test.tsx
 new file mode 100644
-index 0000000000..f06560644f
+index 0000000000..3f40a2e623
 --- /dev/null
 +++ b/apps/web/src/components/chat/Z5ModelPicker.browser.test.tsx
 @@ -0,0 +1,120 @@
@@ -1238,7 +1238,7 @@ index 0000000000..f06560644f
 +      lockedProvider={null}
 +      instanceEntries={entries}
 +      modelOptionsByInstance={new Map([[instanceId, models]])}
-+      triggerAriaLabel="Choose model"
++      triggerLabel="Choose model"
 +      onInstanceModelChange={() => {}}
 +    />,
 +  );
@@ -1289,7 +1289,7 @@ index 0000000000..f06560644f
 +      lockedProvider={null}
 +      instanceEntries={entries}
 +      modelOptionsByInstance={new Map(entries.map((entry) => [entry.instanceId, entry.models]))}
-+      triggerAriaLabel="Choose model"
++      triggerLabel="Choose model"
 +      onInstanceModelChange={onInstanceModelChange}
 +    />,
 +  );
