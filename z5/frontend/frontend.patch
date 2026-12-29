@@ -305,7 +305,7 @@ index 84fe91b..7405fc3 100644
    const [settledShelfExpanded, setSettledShelfExpanded] = useLocalStorage(
      SETTLED_SHELF_EXPANDED_KEY,
      false,
-@@ -589,35 +614,42 @@ function useSidebarThreads(input: {
+@@ -599,36 +624,43 @@ function useSidebarThreads(input: {
    const setProjectExpanded = useUiStateStore((store) => store.setProjectExpanded);
    const [showAllFolderKeys, setShowAllFolderKeys] = useState<ReadonlySet<string>>(() => new Set());
    const [settledTail, setSettledTail] = useState({
@@ -332,6 +332,7 @@ index 84fe91b..7405fc3 100644
      serverConfigs,
      connectedEnvironmentIds,
      optimisticDrop,
+     renamingRow,
      workingShelfEnabled,
      sortActiveBySend: folderGroups !== null,
 -    clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
