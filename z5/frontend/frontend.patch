@@ -1003,18 +1003,18 @@ index f8d8e3b..d85ecb7 100644
  import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
  import { ChatGptSharingControl } from "./ChatGptSharingControl";
  import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
-@@ -309,7 +310,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+@@ -404,7 +405,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    } as const;
  
    const picker = (
 -    <ModelPickerContent
 +    <MinimalModelPickerContent
+       preparing={preparing}
        searchInputRef={searchInputRef}
        environmentId={props.environmentId}
-       workspaceCwd={props.workspaceCwd ?? null}
-@@ -522,7 +523,11 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
-             </div>
-           </DockedPickerContext>
+@@ -670,7 +671,11 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
+             </DockedPickerContext>
+           </>
          ) : (
 -          picker
 +          <>
@@ -2925,10 +2925,10 @@ index 0000000000..2f9d4b3eab
 +}
 diff --git a/apps/web/src/mods/MinimalModelPickerContent.tsx b/apps/web/src/mods/MinimalModelPickerContent.tsx
 new file mode 100644
-index 0000000000..8819d69711
+index 0000000000..eb725ac0ac
 --- /dev/null
 +++ b/apps/web/src/mods/MinimalModelPickerContent.tsx
-@@ -0,0 +1,1031 @@
+@@ -0,0 +1,1035 @@
 +import { MODEL_PICKER_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
 +import { ANTIGRAVITY_DEFAULT_MODEL, PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 +import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
@@ -3092,10 +3092,11 @@ index 0000000000..8819d69711
 +  );
 +}
 +
-+function useModifierHeld(ownerWindow: Window) {
++function useModifierHeld(ownerWindow: Window | null) {
 +  const [held, setHeld] = useState(false);
 +  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tracks Ctrl/Cmd for the jump hints while the picker is open
 +  useEffect(() => {
++    if (!ownerWindow) return;
 +    const update = (event: KeyboardEvent) => setHeld(event.ctrlKey || event.metaKey);
 +    const clear = () => setHeld(false);
 +    ownerWindow.addEventListener("keydown", update, true);
@@ -3126,13 +3127,16 @@ index 0000000000..8819d69711
 +  } = props;
 +  const ownerWindow = useOwnerWindow();
 +  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes this picker's mount to global keydown handlers
-+  useLayoutEffect(() => registerModelPickerContent(ownerWindow.document), [ownerWindow]);
++  useLayoutEffect(
++    () => (props.preparing ? undefined : registerModelPickerContent(ownerWindow.document)),
++    [ownerWindow, props.preparing],
++  );
 +  const listRef = useRef<LegendListRef | null>(null);
 +  const highlightedKeyRef = useRef<string | null>(null);
 +  const [searchQuery, setSearchQuery] = useState("");
 +  const [prefs, setPrefsState] = useState(readPrefs);
 +  const [providerFilter, setProviderFilter] = useState<ProviderInstanceId | null>(null);
-+  const modifierHeld = useModifierHeld(ownerWindow);
++  const modifierHeld = useModifierHeld(props.preparing ? null : ownerWindow);
 +  const serverKeybindings = useAtomValue(primaryServerKeybindingsAtom);
 +  const keybindings = props.keybindings ?? serverKeybindings;
 +  const { favorites } = useEnvironmentModelPreferences(props.environmentId);
@@ -3518,7 +3522,7 @@ index 0000000000..8819d69711
 +
 +  return (
 +    <>
-+      <WindowKeyDownListener onKeyDown={onWindowKeyDown} />
++      {!props.preparing && <WindowKeyDownListener onKeyDown={onWindowKeyDown} />}
 +      <div
 +        className={cn(
 +          "relative flex w-screen max-w-90 flex-row overflow-hidden",
