@@ -199,12 +199,7 @@ diff --git a/apps/web/src/components/Sidebar.tsx b/apps/web/src/components/Sideb
 index 84fe91b..7405fc3 100644
 --- a/apps/web/src/components/Sidebar.tsx
 +++ b/apps/web/src/components/Sidebar.tsx
-@@ -1,3 +1,4 @@
-+import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
- import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
- import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
- import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
-@@ -44,6 +45,7 @@ import {
+@@ -44,6 +44,7 @@ import {
  import {
    createMemoizedSettledThreadSorter,
    deriveThreadListShelves,
@@ -229,11 +224,11 @@ index 84fe91b..7405fc3 100644
  import {
    useEnvironmentIdentities,
    useConnectedEnvironmentIds,
-@@ -276,7 +279,16 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
+@@ -276,7 +278,17 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
  import { onNavigationBlocked } from "../lib/navigationBlockers";
  import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
  import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
--import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
+ import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 +import {
 +  SidebarFilterMenu,
 +  type SidebarEnvironmentFilterChoice,
@@ -4340,8 +4335,8 @@ diff --git a/packages/client-runtime/src/state/threadShell.test.ts b/packages/cl
 index 800faaf72c..7bc4e45541 100644
 --- a/packages/client-runtime/src/state/threadShell.test.ts
 +++ b/packages/client-runtime/src/state/threadShell.test.ts
-@@ -1013,6 +1013,42 @@ describe("filterVisibleThreadListThreads", () => {
-       "thread-left",
+@@ -1421,6 +1421,42 @@ describe("filterVisibleThreadListThreads", () => {
+       "thread-third",
      ]);
    });
 +
