@@ -583,10 +583,10 @@ index 84fe91b..7405fc3 100644
    const revealActiveRow = useActiveRowReveal(routeReveal, routeRevealKey, routeKeyInPlace);
    const [departingThreadKey, setDepartingThreadKey] = useState<string | null>(null);
    if (departingThreadKey !== null && departingThreadKey !== routeThreadKey) {
-@@ -1358,16 +1515,39 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+@@ -1411,17 +1568,41 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
+     setDepartingThreadKey((current) => (current === threadKey ? null : current));
    const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
    const rowLayout = resolveSidebarRowLayout(storedRowLayout);
-   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
 +  const hasActiveFilters = hasAnySidebarThreadFilter(activeThreadFilters);
 +  const filterScopeKey = hasActiveFilters || excludedIds.length > 0
 +    ? [
@@ -610,25 +610,19 @@ index 84fe91b..7405fc3 100644
 +    scopedEnvironmentIds === null
 +      ? connectedEnvironmentIds
 +      : connectedEnvironmentIds.filter((environmentId) => scopedEnvironmentIds.has(environmentId));
-   const searchEnvironmentLabels =
-     environmentLabelById.size > 1
-       ? Object.fromEntries(
--          connectedEnvironmentIds.flatMap((environmentId) => {
-+          searchEnvironmentIds.flatMap((environmentId) => {
-             const label = environmentLabelById.get(environmentId);
-             return label === undefined ? [] : [[environmentId, label]];
-           }),
-         )
-       : undefined;
--  const threadSearch = useThreadSearch(connectedEnvironmentIds, threadSearchQuery, {
-+  const threadSearch = useThreadSearch(searchEnvironmentIds, threadSearchQuery, {
-     ...(scopedProjectGroups.length === 0
-       ? {}
-       : { projectIdsByEnvironment: groupProjectIdsByEnvironment(scopedProjectRefs) }),
-@@ -1375,6 +1555,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
-       ? {}
-       : { environmentLabels: searchEnvironmentLabels }),
-   });
+   const threadSearch = useThreadSearch(
+-    connectedEnvironmentIds,
++    searchEnvironmentIds,
+     threadSearchQuery,
+     makeThreadListSearchScope(
+-      connectedEnvironmentIds,
++      searchEnvironmentIds,
+       environmentLabelById.size > 1 ? environmentLabelById : undefined,
+       scopedProjectGroups.length === 0
+         ? null
+         : scopedProjectGroups.flatMap((project) => project.memberProjectRefs),
+     ),
+   );
 +  const hideDraftsForFilters = scopedProviderKeys !== null || scopedStatuses !== null;
    const routeDraftIdForRows = routeTarget?.kind === "draft" ? routeTarget.draftId : null;
    const draftTerminalLabels = useDraftTerminalLabels();
