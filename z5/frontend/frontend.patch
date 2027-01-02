@@ -2914,10 +2914,10 @@ index 0000000000..2f9d4b3eab
 +}
 diff --git a/apps/web/src/mods/MinimalModelPickerContent.tsx b/apps/web/src/mods/MinimalModelPickerContent.tsx
 new file mode 100644
-index 0000000000..eb725ac0ac
+index 0000000000..89d4a9a9cd
 --- /dev/null
 +++ b/apps/web/src/mods/MinimalModelPickerContent.tsx
-@@ -0,0 +1,1035 @@
+@@ -0,0 +1,1034 @@
 +import { MODEL_PICKER_JUMP_KEYBINDING_COMMANDS } from "@t3tools/contracts/keybindings";
 +import { ANTIGRAVITY_DEFAULT_MODEL, PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts/model";
 +import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
@@ -2936,10 +2936,7 @@ index 0000000000..eb725ac0ac
 +} from "lucide-react";
 +import { type ComponentProps, memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 +
-+import {
-+  useEnvironmentModelPreferences,
-+  useToggleEnvironmentModelFavorite,
-+} from "~/hooks/useSettings";
++import { useEnvironmentModelFavorites } from "~/hooks/useSettings";
 +import { announce } from "~/lib/announce";
 +import { cn } from "~/lib/utils";
 +import { isCommandPaletteOpen } from "../commandPaletteBus";
@@ -3128,8 +3125,10 @@ index 0000000000..eb725ac0ac
 +  const modifierHeld = useModifierHeld(props.preparing ? null : ownerWindow);
 +  const serverKeybindings = useAtomValue(primaryServerKeybindingsAtom);
 +  const keybindings = props.keybindings ?? serverKeybindings;
-+  const { favorites } = useEnvironmentModelPreferences(props.environmentId);
-+  const toggleFavorite = useToggleEnvironmentModelFavorite(props.environmentId);
++  const { favorites, toggle: toggleFavorite } = useEnvironmentModelFavorites(
++    props.environmentId,
++    props.preparing,
++  );
 +  const favoritesSet = new Set(favorites.map((fav) => providerModelKey(fav.provider, fav.model)));
 +
 +  const setPrefs = (update: (current: PickerPrefs) => PickerPrefs) => {
