@@ -450,7 +450,7 @@ index 84fe91b..7405fc3 100644
 +    chosenEnvironmentFilterIds.length === 0 ? null : new Set(chosenEnvironmentFilterIds);
 +
    const isSearchingThreads = threadSearchQuery.trim().length > 0;
-   const showRecentSearches = searchFocused && !isSearchingThreads && recentSearches.length > 0;
+   const showRecentSearches = recentSearchesOpen && !isSearchingThreads && recentSearches.length > 0;
    const showThreadList = !isSearchingThreads && !showRecentSearches;
 @@ -1238,6 +1328,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      excludedEnvironmentIds.size === 0
