@@ -545,9 +545,9 @@ index 84fe91b..7405fc3 100644
      const keys = filterSidebarProjectScopeKeysByEnvironment({
        groups: projectGroups,
 @@ -1337,6 +1473,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
-         : [...persistedProjectScopeKeys, key],
-     ),
-   );
+       persistedProjectScopeKeys.filter((candidate) => resolveKey(candidate) !== key),
+     );
+   });
 +
 +  const environmentFilterIds = revealWidensScope ? [] : chosenEnvironmentFilterIds;
 +  const providerFilterKeys = revealWidensScope ? [] : chosenProviderFilterKeys;
